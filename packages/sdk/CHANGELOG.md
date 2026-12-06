@@ -1,5 +1,12 @@
 # @k-otp/sdk
 
+## 2.5.0 — 2026-12-06
+
+### Minor changes
+
+- [98b03bb](https://github.com/k-otp/sdk/commit/98b03bb4359588a6e8afa6f3a0ac2cce3dc19cdb) The local MCP server (`npx @k-otp/sdk mcp`) now builds its API tools from the `x-mcp-tool` metadata of the K-OTP OpenAPI document, the same source as the remote server at `https://api.k-otp.dev/mcp`, so both always list the same tools. Read tools are listed in API order (`list_issues` before `get_issue`, `list_credit_ledger` before `get_balance`), and argument descriptions follow the API documentation; tool names, arguments and behaviour are unchanged. — Thanks @imjlk!
+- [78acbdf](https://github.com/k-otp/sdk/commit/78acbdf832b5fb2fa88b653b54a4b5cff7e289b4) Targets K-OTP API 2.5.0. `OPENAPI_VERSION` is now `2.5.0`; request and response shapes are unchanged. The vendored OpenAPI document now carries the `x-mcp-tool` extension on the operations offered as MCP tools. — Thanks @imjlk!
+
 ## 2.4.1 — 2026-12-06
 
 ### Patch changes
