@@ -70,8 +70,8 @@ in result JSON and logs). The action and CLI are separate pins:
 - setup-kiota v0.5.0: `111eb592b2b3b2602ba9e0d979d4a4509cd59bb5`
 - Release `v1.35.0`, action input `version: v1.35.0`
 - Required full CLI build: `1.35.0+114aa7ee609262d892fd9ceb02b2d9f7ecb84190`
-- OpenAPI `3.1.1`; service contract `2.4.1`
-- Vendored SHA-256: `d492f5fecd6ed8144a24e5718f44e4b5c3e687c51ec862c85cc73632bfa6f277`
+- OpenAPI `3.1.1`; service contract `2.5.0`
+- Vendored SHA-256: `8459fe77fe6a4107537038d3adbb960fdb0e93ef8c938fae8503f39441eb0c88`
 
 | Target | Native toolchain | Main Kiota runtime pin |
 | --- | --- | --- |

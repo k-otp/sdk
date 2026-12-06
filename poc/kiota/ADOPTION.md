@@ -72,8 +72,8 @@ setup-kiota v0.5.0은 commit
 다른 항목이다. [공식 action 입력](https://github.com/microsoft/setup-kiota/blob/v0.5.0/action.yml).
 
 입력은 저장소의 `spec/openapi.json`이며 운영 URL에서 갱신하지 않는다.
-OpenAPI 규격 버전은 **3.1.1**, 서비스 계약 버전은 **2.4.1**,
-SHA-256은 `d492f5fecd6ed8144a24e5718f44e4b5c3e687c51ec862c85cc73632bfa6f277`다.
+OpenAPI 규격 버전은 **3.1.1**, 서비스 계약 버전은 **2.5.0**,
+SHA-256은 `8459fe77fe6a4107537038d3adbb960fdb0e93ef8c938fae8503f39441eb0c88`다.
 각 JSON에 commit/run/attempt/spec/fixture/input hash, 실제 도구·OS/architecture,
 action SHA, dependency lock hash, 단계별 상태, 경고·차단 요인·증거 경로를 남긴다.
 
