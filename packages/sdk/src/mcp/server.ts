@@ -5,6 +5,7 @@
 import { isOtpApiError } from "../core/errors";
 import { createOtpServerClient, type OtpServerClient } from "../server/client";
 import {
+  DOCS_ORIGIN,
   type DocsLanguage,
   DocsNotFoundError,
   DocsUnavailableError,
@@ -129,7 +130,7 @@ export const createMcpServer = (options: McpServerOptions = {}): McpServer => {
       });
       const text =
         results.length === 0
-          ? "No matching sections. Try other words, or read https://docs.k-otp.dev/llms.txt for the page list."
+          ? `No matching sections. Try other words, or read ${DOCS_ORIGIN}/llms.txt for the page list.`
           : results
               .map(
                 (hit) =>

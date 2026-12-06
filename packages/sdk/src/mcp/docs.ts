@@ -62,13 +62,20 @@ const splitSections = (pageUrl: string, body: string): DocsSection[] => {
     searchHeading: "",
     searchText: "",
   };
-  let inFence = false;
+  // The open fence (``` or ~~~, at least three); only the same character, at least as long, closes it.
+  let fence: { char: string; length: number } | null = null;
 
   for (const line of body.split("\n")) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      inFence = !inFence;
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (marker) {
+      const char = marker[0] ?? "`";
+      if (fence === null) {
+        fence = { char, length: marker.length };
+      } else if (char === fence.char && marker.length >= fence.length) {
+        fence = null;
+      }
     }
-    const match = inFence ? null : SECTION_HEADING.exec(line);
+    const match = fence === null ? SECTION_HEADING.exec(line) : null;
     if (match) {
       if (current.text.trim() !== "" || current.heading !== null) {
         sections.push(current);
@@ -137,12 +144,10 @@ export const parseDocsFullText = (text: string): DocsPage[] => {
 
 type DocsCache = { pages: DocsPage[]; loadedAt: number };
 let docsCache: DocsCache | null = null;
-let docsLoading: Promise<DocsPage[]> | null = null;
 
 /** Test hook: forget the parsed docs. */
 export const resetDocsCache = (): void => {
   docsCache = null;
-  docsLoading = null;
 };
 
 const fetchDocsPages = async (fetcher: typeof fetch): Promise<DocsPage[]> => {
@@ -162,7 +167,13 @@ const fetchDocsPages = async (fetcher: typeof fetch): Promise<DocsPage[]> => {
     );
   }
 
-  const pages = parseDocsFullText(await response.text());
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    throw new DocsUnavailableError("The documentation could not be loaded");
+  }
+  const pages = parseDocsFullText(text);
   if (pages.length === 0) {
     throw new DocsUnavailableError("The documentation could not be parsed");
   }
@@ -170,19 +181,22 @@ const fetchDocsPages = async (fetcher: typeof fetch): Promise<DocsPage[]> => {
   return pages;
 };
 
-/** Parsed docs, loaded at most once at a time and kept for {@link DOCS_CACHE_TTL_MS}. */
+/** Parsed docs, kept for {@link DOCS_CACHE_TTL_MS}. */
 export const loadDocsPages = async (
   fetcher: typeof fetch = fetch,
 ): Promise<DocsPage[]> => {
   if (docsCache && Date.now() - docsCache.loadedAt < DOCS_CACHE_TTL_MS) {
     return docsCache.pages;
   }
-  if (!docsLoading) {
-    docsLoading = fetchDocsPages(fetcher).finally(() => {
-      docsLoading = null;
-    });
+  try {
+    return await fetchDocsPages(fetcher);
+  } catch (error) {
+    // A failed refresh keeps serving the last good copy rather than disabling the docs tools.
+    if (docsCache && error instanceof DocsUnavailableError) {
+      return docsCache.pages;
+    }
+    throw error;
   }
-  return docsLoading;
 };
 
 const tokenize = (query: string): string[] =>
@@ -195,21 +209,36 @@ const tokenize = (query: string): string[] =>
     ),
   ].slice(0, 12);
 
+/** Scoring counts at most this many occurrences of a term in one section. */
+const MAX_COUNTED_OCCURRENCES = 10;
+
 const countOccurrences = (haystack: string, needle: string): number => {
   let count = 0;
   let index = haystack.indexOf(needle);
-  while (index !== -1 && count < 20) {
+  while (index !== -1 && count < MAX_COUNTED_OCCURRENCES) {
     count += 1;
     index = haystack.indexOf(needle, index + needle.length);
   }
   return count;
 };
 
-const snippetOf = (text: string): string => {
+/** Up to {@link SNIPPET_MAX_CHARS} of the section, starting a little before the first match. */
+const snippetOf = (text: string, terms: readonly string[]): string => {
   const compact = text.replace(/\n{3,}/g, "\n\n").trim();
-  return compact.length <= SNIPPET_MAX_CHARS
-    ? compact
-    : `${compact.slice(0, SNIPPET_MAX_CHARS).trimEnd()}…`;
+  if (compact.length <= SNIPPET_MAX_CHARS) {
+    return compact;
+  }
+  const lower = compact.toLowerCase();
+  const firstMatch = Math.min(
+    ...terms.map((term) => lower.indexOf(term)).filter((index) => index !== -1),
+    compact.length,
+  );
+  const start =
+    firstMatch === compact.length || firstMatch < SNIPPET_MAX_CHARS / 2
+      ? 0
+      : Math.min(firstMatch - 100, compact.length - SNIPPET_MAX_CHARS);
+  const slice = compact.slice(start, start + SNIPPET_MAX_CHARS).trim();
+  return `${start > 0 ? "…" : ""}${slice}${start + SNIPPET_MAX_CHARS < compact.length ? "…" : ""}`;
 };
 
 export type DocsSearchHit = {
@@ -229,7 +258,7 @@ export const searchDocs = (
   }
   const language = input.language ?? "en";
   const limit = Math.min(Math.max(Math.trunc(input.limit ?? 5), 1), 10);
-  const scored: { score: number; hit: DocsSearchHit }[] = [];
+  const scored: { score: number; page: DocsPage; section: DocsSection }[] = [];
 
   for (const page of pages) {
     if (page.language !== language) {
@@ -248,27 +277,25 @@ export const searchDocs = (
         if (inTitle + inHeading + inText > 0) {
           matched += 1;
         }
-        score += inTitle + inHeading + Math.min(inText, 10);
+        score += inTitle + inHeading + inText;
       }
       if (matched === 0) {
         continue;
       }
       // Prefer sections that match every term.
       score *= matched / terms.length;
-      scored.push({
-        score,
-        hit: {
-          page: page.title,
-          section: section.heading,
-          url: section.url,
-          snippet: snippetOf(section.text),
-        },
-      });
+      scored.push({ score, page, section });
     }
   }
 
   scored.sort((left, right) => right.score - left.score);
-  return scored.slice(0, limit).map(({ hit }) => hit);
+  // Snippets only for the returned hits.
+  return scored.slice(0, limit).map(({ page, section }) => ({
+    page: page.title,
+    section: section.heading,
+    url: section.url,
+    snippet: snippetOf(section.text, terms),
+  }));
 };
 
 /** Accepts a docs URL or path (with or without `.mdx`, query or fragment). */
