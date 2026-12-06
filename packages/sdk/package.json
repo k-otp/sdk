@@ -35,6 +35,9 @@
   "main": "./dist/core.cjs",
   "module": "./dist/core.js",
   "types": "./dist/core.d.ts",
+  "bin": {
+    "k-otp": "./dist/bin/k-otp.js"
+  },
   "unpkg": "./dist/k-otp.iife.min.js",
   "jsdelivr": "./dist/k-otp.iife.min.js",
   "exports": {

@@ -121,6 +121,7 @@ end-user-safe messages on the field they concern, and every part exposes
 - [Examples](./examples) (vanilla/CDN, React, Vue, Svelte, Node server)
 - [Errors, retries, rate limits (429) and idempotency](./docs/errors-and-retries.md)
 - [Security: key types and the Origin allowlist](./docs/security.md)
+- [MCP server for AI agents (`https://api.k-otp.dev/mcp` or `npx -y @k-otp/sdk mcp`)](./docs/mcp.md)
 - Troubleshooting: `NETWORK_ERROR` in the browser but the same key works with
   curl? The page origin is missing from the `pk_` key's `allowedOrigins`
   (exact scheme + host + port); see

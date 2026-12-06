@@ -143,6 +143,7 @@ await otp.verify({ issueId, code: TEST_OTP_CODE }); // verified: true
 - [예제](./examples) (vanilla/CDN, React, Vue, Svelte, Node 서버)
 - [오류, 재시도, 레이트 리밋(429), 멱등성](./docs/errors-and-retries.md)
 - [보안: 키 종류와 Origin 허용 목록](./docs/security.md)
+- [AI 에이전트용 MCP 서버(`https://api.k-otp.dev/mcp` 또는 `npx -y @k-otp/sdk mcp`)](./docs/mcp.md)
 - [릴리스](./docs/releasing.md)
 - API 레퍼런스: [`@k-otp/sdk`](./packages/sdk/README.md)(core, headless, contract, CDN), [`/server`](./docs/reference/server.md), [`/react`](./docs/reference/react.md), [`/vue`](./docs/reference/vue.md), [`/svelte`](./docs/reference/svelte.md), [`/ui*`](./docs/reference/ui.md)
 

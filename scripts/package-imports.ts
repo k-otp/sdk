@@ -7,7 +7,8 @@ export function bareImports(code: string, svelte = false): string[] {
     ? [...code.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(
         (match) => match[1] ?? "",
       )
-    : [code];
+    : // A bin file starts with a `#!` line, which is not JavaScript.
+      [code.replace(/^#!.*/, "")];
   return [
     ...new Set(
       scripts

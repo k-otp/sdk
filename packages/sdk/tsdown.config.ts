@@ -1,4 +1,5 @@
 import { defineConfig } from "tsdown";
+import pkg from "./package.json" with { type: "json" };
 
 const shared = {
   platform: "neutral",
@@ -94,6 +95,21 @@ export default defineConfig([
     format: "cjs",
     dts: { generator: "oxc" },
     outputOptions: { banner: reactClientBanner },
+  },
+  // The `k-otp` command (`npx @k-otp/sdk mcp`): Node.js only, not an export.
+  // Its own graph under dist/bin, so it never shares chunks with the subpaths.
+  {
+    ...shared,
+    entry: { "k-otp": "src/mcp/cli.ts" },
+    outDir: "dist/bin",
+    format: "esm",
+    platform: "node",
+    target: "node20",
+    dts: false,
+    sourcemap: false,
+    define: { __K_OTP_SDK_VERSION__: JSON.stringify(pkg.version) },
+    outputOptions: { banner: "#!/usr/bin/env node" },
+    outExtensions: () => ({ js: ".js" }),
   },
   // CDN bundle for <script> tags: exposes `window.KOtp`, bundles oRPC.
   {
