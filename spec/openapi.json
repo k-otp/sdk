@@ -1,8 +1,8 @@
 {
   "info": {
     "title": "k-otp API",
-    "version": "2.4.0",
-    "description": "OTP issue, verify, status, dashboard history, wallet balance/ledger, and template API.\n\nAll operations are also exposed as oRPC procedures under `/v1/rpc/otp/*` (used by the official SDKs).\n\n**Authentication.** Send `Authorization: Bearer <key>`. `pk_` public keys are for browsers and only work on\n`POST /issue` and `POST /verify` with an exact-match `Origin`; `sk_` secret keys are server-side only.\nSee the `publicKey` / `secretKey` security schemes and each operation's `x-required-scopes`.\n\n**Test mode.** `pk_test_`/`sk_test_` keys use the same security schemes; the prefix selects test mode. Test keys never send a message and never use\ncredits: they only accept test phone numbers, simulate delivery from a fixed scenario table (see `POST /issue`), and their data never mixes with live data.\nResponses of issue, verify, status, issues and balance carry `mode` (`live` or `test`).\n\n**Errors.** Non-2xx responses use the envelope `{ defined, code, status, message, data? }`.\n\n**Rate limits.** `POST /issue` and `POST /verify` enforce the API key's rate-limit policy, a platform default for `pk_` keys and a platform ceiling.\nAn exceeded limit returns 429 `TOO_MANY_REQUESTS` with a `Retry-After` header (seconds) and `data.retryAfterMs`.\n\n**Request id.** Every response carries `X-Request-Id` (also exposed to allowed browser origins via CORS).\nA request `X-Request-Id` matching `^[A-Za-z0-9._:-]{8,128}$` is echoed; otherwise the API generates one.\nQuote it when contacting support."
+    "version": "2.4.1",
+    "description": "OTP issue, verify, status, dashboard history, wallet balance/ledger, and template API.\n\n**Authentication.** Send `Authorization: Bearer <key>`. `pk_` public keys are for browsers and only work on\n`POST /issue` and `POST /verify` with an exact-match `Origin`; `sk_` secret keys are server-side only.\nSee the `publicKey` / `secretKey` security schemes and each operation's `x-required-scopes`.\n\n**Test mode.** `pk_test_`/`sk_test_` keys use the same security schemes; the prefix selects test mode. Test keys never send a message and never use\ncredits: they only accept test phone numbers, simulate delivery from a fixed scenario table (see `POST /issue`), and their data never mixes with live data.\nResponses of issue, verify, status, issues and balance carry `mode` (`live` or `test`).\n\n**Errors.** Non-2xx responses use the envelope `{ defined, code, status, message, data? }`.\n\n**Rate limits.** `POST /issue` and `POST /verify` enforce the API key's rate-limit policy, a platform default for `pk_` keys and a platform ceiling.\nAn exceeded limit returns 429 `TOO_MANY_REQUESTS` with a `Retry-After` header (seconds) and `data.retryAfterMs`.\n\n**Request id.** Every response carries `X-Request-Id` (also exposed to allowed browser origins via CORS).\nA request `X-Request-Id` matching `^[A-Za-z0-9._:-]{8,128}$` is echoed; otherwise the API generates one.\nQuote it when contacting support."
   },
   "servers": [
     {
@@ -1996,6 +1996,69 @@
           "otp:send",
           "*"
         ],
+        "x-mcp-tool": {
+          "name": "issue_otp",
+          "title": "Send a verification code",
+          "description": "Issue a 6-digit verification code and deliver it to a mobile number by KakaoTalk AlimTalk (`POST /v1/issue`). With a live `sk_` key this sends a real message to a real person and spends 1 credit; with an `sk_test_` key it accepts only magic test numbers (`010-0000-0000` succeeds) and sends nothing.\n\nCall it only when the person who owns the number asked for a code, to the number they entered, for verification. Never send unsolicited, repeated, bulk or marketing messages.\n\n`idempotencyKey` is required: create a new unique key per \"send me a code\" action and reuse the same key, unchanged, when retrying after a timeout, network error or 503. A new key sends another message. When delivery is uncertain, check `get_issue_status`; issue again with a new key only when the person asks to resend.\n\nReturns `issueId`, `expiresAt` and `attemptsRemaining`. The code itself is never returned.",
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": true
+          },
+          "arguments": {
+            "phoneNumber": {
+              "schema": {
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "description": "Recipient mobile number as the person entered it, for example `010-1234-5678` or `+82 10 1234 5678`. Landline numbers are refused."
+            },
+            "purpose": {
+              "schema": {
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "description": "Purpose label such as `login` or `signup`. A new issue for the same number and purpose replaces the previous active one."
+            },
+            "idempotencyKey": {
+              "required": true,
+              "schema": {
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[!-~]+$"
+              },
+              "description": "Unique key for this send action (1-128 visible ASCII characters, no spaces), for example `login-<uuid>`. Reuse it unchanged on retries."
+            },
+            "templateId": {
+              "schema": {
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "description": "Template id from `list_templates`. The default template is used when omitted."
+            },
+            "templateVariables": {
+              "description": "Values for the template's declared variables (see `get_template`). Never include `code`."
+            },
+            "smsFallback": {
+              "description": "`false` disables the messaging provider's SMS fallback when AlimTalk cannot be delivered. Defaults to allowed."
+            },
+            "expiresInSec": {
+              "schema": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 600
+              }
+            },
+            "maxAttempts": {
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            }
+          }
+        },
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -2650,7 +2713,29 @@
         "x-accepted-scopes": [
           "otp:read",
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "verify_otp",
+          "title": "Verify a code",
+          "description": "Check the code the person typed against an issue (`POST /v1/verify`). Use only a code the person entered themselves; never guess codes. Free of charge.\n\nA wrong or expired code is not an error: read `verified` (and `reasonCode` when it is false). Each wrong attempt uses up one of the attempts. A verified code shows the person received the message sent to that number; it is not identity verification. Do not log or store codes.",
+          "annotations": {
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "arguments": {
+            "issueId": {
+              "description": "`issueId` returned by `issue_otp`."
+            },
+            "code": {
+              "description": "The 6-digit code the person received and typed.",
+              "schema": {
+                "pattern": "^[0-9]{6}$"
+              }
+            }
+          }
+        }
       }
     },
     "/status": {
@@ -3421,7 +3506,21 @@
         "x-accepted-scopes": [
           "otp:read",
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "get_issue_status",
+          "title": "Get issue status",
+          "description": "Verification and delivery status of one issue (`GET /v1/status`), including `providerOutcomeAmbiguous` when the delivery result is unknown.",
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          },
+          "arguments": {
+            "issueId": {
+              "description": "`issueId` returned by `issue_otp`."
+            }
+          }
+        }
       }
     },
     "/issues": {
@@ -4070,7 +4169,29 @@
         "x-accepted-scopes": [
           "otp:read",
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "list_issues",
+          "title": "List issues",
+          "description": "Issues of the authenticated app, newest first, with keyset pagination (`GET /v1/issues`).",
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          },
+          "arguments": {
+            "limit": {},
+            "cursor": {
+              "description": "`nextCursor` from the previous page, unchanged."
+            },
+            "verificationStatus": {},
+            "createdFrom": {
+              "description": "Inclusive lower bound on `createdAt` (ISO 8601)."
+            },
+            "createdTo": {
+              "description": "Exclusive upper bound on `createdAt` (ISO 8601); must be later than `createdFrom`."
+            }
+          }
+        }
       }
     },
     "/issues/{issueId}": {
@@ -4862,7 +4983,21 @@
         "x-accepted-scopes": [
           "otp:read",
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "get_issue",
+          "title": "Get an issue",
+          "description": "One issue of the authenticated app with its delivery records (`GET /v1/issues/{issueId}`).",
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          },
+          "arguments": {
+            "issueId": {
+              "description": "`issueId` returned by `issue_otp`."
+            }
+          }
+        }
       }
     },
     "/credit-ledger": {
@@ -5518,7 +5653,29 @@
           "otp:dashboard:read",
           "otp:read",
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "list_credit_ledger",
+          "title": "List credit ledger",
+          "description": "Credit ledger entries visible to the authenticated app, newest first (`GET /v1/credit-ledger`).",
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          },
+          "arguments": {
+            "limit": {},
+            "cursor": {
+              "description": "`nextCursor` from the previous page, unchanged."
+            },
+            "entryType": {},
+            "createdFrom": {
+              "description": "Inclusive lower bound on `createdAt` (ISO 8601)."
+            },
+            "createdTo": {
+              "description": "Exclusive upper bound on `createdAt` (ISO 8601); must be later than `createdFrom`."
+            }
+          }
+        }
       }
     },
     "/balance": {
@@ -6134,7 +6291,17 @@
         ],
         "x-accepted-scopes": [
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "get_balance",
+          "title": "Get credit balance",
+          "description": "Credit balance of the wallet the key spends from (`GET /v1/balance`). Out of credit, `issue_otp` fails with 402 PAYMENT_REQUIRED: tell the person so they can add credits.",
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          },
+          "arguments": {}
+        }
       }
     },
     "/templates": {
@@ -6586,7 +6753,17 @@
         "x-accepted-scopes": [
           "otp:read",
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "list_templates",
+          "title": "List message templates",
+          "description": "Message templates the app can issue with (`GET /v1/templates`).",
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          },
+          "arguments": {}
+        }
       }
     },
     "/templates/{templateId}": {
@@ -7130,7 +7307,21 @@
         "x-accepted-scopes": [
           "otp:read",
           "*"
-        ]
+        ],
+        "x-mcp-tool": {
+          "name": "get_template",
+          "title": "Get a message template",
+          "description": "One template with its body and declared variables (`GET /v1/templates/{templateId}`).",
+          "annotations": {
+            "readOnlyHint": true,
+            "openWorldHint": false
+          },
+          "arguments": {
+            "templateId": {
+              "description": "Template id from `list_templates`."
+            }
+          }
+        }
       }
     }
   }

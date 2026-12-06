@@ -1,10 +1,12 @@
 /**
  * MCP tool catalogue of the local K-OTP MCP server (`npx @k-otp/sdk mcp`).
  *
- * Names, descriptions and input schemas match the remote MCP server at
- * https://api.k-otp.dev/mcp, so an agent sees the same tools either way.
- * API tools call the public `/v1` operations through `@k-otp/sdk/server`
- * with the configured `sk_` key; only the declared arguments are sent.
+ * The API tools are generated from the `x-mcp-tool` extensions of the vendored
+ * `spec/openapi.json` (`generated/tools.ts`, written by `bun run gen:types`),
+ * the same source the remote MCP server at https://api.k-otp.dev/mcp uses, so
+ * an agent sees the same tools either way. Each one calls its public `/v1`
+ * operation through `@k-otp/sdk/server` with the configured `sk_` key; only
+ * the declared arguments are sent. The docs tools are declared here.
  */
 
 import type {
@@ -17,6 +19,7 @@ import type {
   VerifyInput,
 } from "../core/types";
 import type { OtpServerClient } from "../server/client";
+import { API_TOOL_DEFINITIONS } from "./generated/tools";
 
 export type JsonSchema = Record<string, unknown>;
 
@@ -36,13 +39,23 @@ export type McpToolDefinition = {
   annotations: McpToolAnnotations;
 };
 
-export type ApiTool = McpToolDefinition & {
-  kind: "api";
-  call: (
-    client: OtpServerClient,
-    args: Record<string, unknown>,
-  ) => Promise<unknown>;
+/** A generated API tool: its definition and the `/v1` operation it maps to. */
+export type ApiToolDefinition = McpToolDefinition & {
+  route: {
+    method: "GET" | "POST";
+    /** Path under `/v1`; `{name}` segments are arguments of the same name. */
+    path: string;
+    /** Arguments sent as query parameters (GET) or JSON body fields (POST). */
+    fields: readonly string[];
+  };
 };
+
+type ToolCall = (
+  client: OtpServerClient,
+  args: Record<string, unknown>,
+) => Promise<unknown>;
+
+export type ApiTool = ApiToolDefinition & { kind: "api"; call: ToolCall };
 export type DocsTool = McpToolDefinition & { kind: "docs" };
 export type McpTool = ApiTool | DocsTool;
 
@@ -58,48 +71,7 @@ const pick = (
   return picked;
 };
 
-const ISSUE_ID_SCHEMA = {
-  type: "string",
-  minLength: 1,
-  maxLength: 128,
-  description: "`issueId` returned by `issue_otp`.",
-} as const;
-
-const PAGE_LIMIT_SCHEMA = {
-  type: "integer",
-  minimum: 1,
-  maximum: 100,
-  description: "Page size: 1-100 items. Defaults to 50.",
-} as const;
-
-const CURSOR_SCHEMA = {
-  type: "string",
-  minLength: 1,
-  maxLength: 512,
-  pattern: "^[A-Za-z0-9_-]+$",
-  description: "`nextCursor` from the previous page, unchanged.",
-} as const;
-
-const CREATED_FROM_SCHEMA = {
-  type: "string",
-  format: "date-time",
-  description: "Inclusive lower bound on `createdAt` (ISO 8601).",
-} as const;
-
-const CREATED_TO_SCHEMA = {
-  type: "string",
-  format: "date-time",
-  description:
-    "Exclusive upper bound on `createdAt` (ISO 8601); must be later than `createdFrom`.",
-} as const;
-
-const READ_ONLY_API = (title: string): McpToolAnnotations => ({
-  title,
-  readOnlyHint: true,
-  openWorldHint: false,
-});
-
-export const MCP_TOOLS: readonly McpTool[] = [
+const DOCS_TOOLS: readonly DocsTool[] = [
   {
     kind: "docs",
     name: "search_docs",
@@ -165,300 +137,51 @@ export const MCP_TOOLS: readonly McpTool[] = [
       openWorldHint: false,
     },
   },
-  {
+];
+
+/** The `@k-otp/sdk/server` method behind each generated API tool. */
+export const API_TOOL_CALLS: Readonly<Record<string, ToolCall>> = {
+  issue_otp: (client, args) => client.issue(args as IssueInput),
+  verify_otp: (client, args) => client.verify(args as VerifyInput),
+  get_issue_status: (client, args) => client.getStatus(args as GetStatusInput),
+  get_issue: (client, args) => client.getIssue(args as GetIssueInput),
+  list_issues: (client, args) => client.listIssues(args as ListIssuesInput),
+  get_balance: (client) => client.getBalance(),
+  list_credit_ledger: (client, args) =>
+    client.listCreditLedger(args as ListCreditLedgerInput),
+  list_templates: (client) => client.listTemplates(),
+  get_template: (client, args) => client.getTemplate(args as GetTemplateInput),
+};
+
+const PATH_PARAMETER = /\{(\w+)\}/g;
+
+/** Path parameters, then the route's query or body fields. */
+const inputFields = (definition: ApiToolDefinition): string[] => [
+  ...Array.from(
+    definition.route.path.matchAll(PATH_PARAMETER),
+    (match) => match[1] as string,
+  ),
+  ...definition.route.fields,
+];
+
+const toApiTool = (definition: ApiToolDefinition): ApiTool => {
+  const call = API_TOOL_CALLS[definition.name];
+  if (!call) {
+    // `packages/sdk/test/mcp.test.ts` keeps the generated tools and the calls in step.
+    throw new Error(`No client call for the MCP tool ${definition.name}`);
+  }
+  const fields = inputFields(definition);
+  return {
+    ...definition,
     kind: "api",
-    name: "issue_otp",
-    title: "Send a verification code",
-    description: [
-      "Issue a 6-digit verification code and deliver it to a mobile number by KakaoTalk AlimTalk " +
-        "(`POST /v1/issue`). With a live `sk_` key this sends a real message to a real person and " +
-        "spends 1 credit; with an `sk_test_` key it accepts only magic test numbers " +
-        "(`010-0000-0000` succeeds) and sends nothing.",
-      "Call it only when the person who owns the number asked for a code, to the number they " +
-        "entered, for verification. Never send unsolicited, repeated, bulk or marketing messages.",
-      '`idempotencyKey` is required: create a new unique key per "send me a code" action and reuse ' +
-        "the same key, unchanged, when retrying after a timeout, network error or 503. A new key " +
-        "sends another message. When delivery is uncertain, check `get_issue_status`; issue again " +
-        "with a new key only when the person asks to resend.",
-      "Returns `issueId`, `expiresAt` and `attemptsRemaining`. The code itself is never returned.",
-    ].join("\n\n"),
-    inputSchema: {
-      type: "object",
-      properties: {
-        phoneNumber: {
-          type: "string",
-          minLength: 1,
-          maxLength: 32,
-          description:
-            "Recipient mobile number as the person entered it, for example `010-1234-5678` or " +
-            "`+82 10 1234 5678`. Landline numbers are refused.",
-        },
-        purpose: {
-          type: "string",
-          minLength: 1,
-          maxLength: 64,
-          description:
-            "Purpose label such as `login` or `signup`. A new issue for the same number and purpose " +
-            "replaces the previous active one.",
-        },
-        idempotencyKey: {
-          type: "string",
-          minLength: 1,
-          maxLength: 128,
-          pattern: "^[!-~]+$",
-          description:
-            "Unique key for this send action (1-128 visible ASCII characters, no spaces), for example " +
-            "`login-<uuid>`. Reuse it unchanged on retries.",
-        },
-        templateId: {
-          type: "string",
-          minLength: 1,
-          maxLength: 128,
-          description:
-            "Template id from `list_templates`. The default template is used when omitted.",
-        },
-        templateVariables: {
-          type: "object",
-          additionalProperties: { type: "string" },
-          description:
-            "Values for the template's declared variables (see `get_template`). Never include `code`.",
-        },
-        smsFallback: {
-          type: "boolean",
-          description:
-            "`false` disables the messaging provider's SMS fallback when AlimTalk cannot be delivered. " +
-            "Defaults to allowed.",
-        },
-        expiresInSec: {
-          type: "integer",
-          minimum: 30,
-          maximum: 600,
-          description: "Code lifetime in seconds. Defaults to 180.",
-        },
-        maxAttempts: {
-          type: "integer",
-          minimum: 1,
-          maximum: 10,
-          description: "Maximum verification attempts. Defaults to 5.",
-        },
-      },
-      required: ["phoneNumber", "purpose", "idempotencyKey"],
-      additionalProperties: false,
-    },
-    annotations: {
-      title: "Send a verification code",
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: true,
-    },
-    call: (client, args) =>
-      client.issue(
-        pick(args, [
-          "phoneNumber",
-          "purpose",
-          "idempotencyKey",
-          "templateId",
-          "templateVariables",
-          "smsFallback",
-          "expiresInSec",
-          "maxAttempts",
-        ]) as IssueInput,
-      ),
-  },
-  {
-    kind: "api",
-    name: "verify_otp",
-    title: "Verify a code",
-    description: [
-      "Check the code the person typed against an issue (`POST /v1/verify`). Use only a code the " +
-        "person entered themselves; never guess codes. Free of charge.",
-      "A wrong or expired code is not an error: read `verified` (and `reasonCode` when it is false). " +
-        "Each wrong attempt uses up one of the attempts. A verified code shows the person received " +
-        "the message sent to that number; it is not identity verification. Do not log or store codes.",
-    ].join("\n\n"),
-    inputSchema: {
-      type: "object",
-      properties: {
-        issueId: ISSUE_ID_SCHEMA,
-        code: {
-          type: "string",
-          pattern: "^[0-9]{6}$",
-          description: "The 6-digit code the person received and typed.",
-        },
-      },
-      required: ["issueId", "code"],
-      additionalProperties: false,
-    },
-    annotations: {
-      title: "Verify a code",
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: false,
-      openWorldHint: false,
-    },
-    call: (client, args) =>
-      client.verify(pick(args, ["issueId", "code"]) as VerifyInput),
-  },
-  {
-    kind: "api",
-    name: "get_issue_status",
-    title: "Get issue status",
-    description:
-      "Verification and delivery status of one issue (`GET /v1/status`), including " +
-      "`providerOutcomeAmbiguous` when the delivery result is unknown.",
-    inputSchema: {
-      type: "object",
-      properties: { issueId: ISSUE_ID_SCHEMA },
-      required: ["issueId"],
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY_API("Get issue status"),
-    call: (client, args) =>
-      client.getStatus(pick(args, ["issueId"]) as GetStatusInput),
-  },
-  {
-    kind: "api",
-    name: "get_issue",
-    title: "Get an issue",
-    description:
-      "One issue of the authenticated app with its delivery records (`GET /v1/issues/{issueId}`).",
-    inputSchema: {
-      type: "object",
-      properties: { issueId: { ...ISSUE_ID_SCHEMA, format: "uuid" } },
-      required: ["issueId"],
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY_API("Get an issue"),
-    call: (client, args) =>
-      client.getIssue(pick(args, ["issueId"]) as GetIssueInput),
-  },
-  {
-    kind: "api",
-    name: "list_issues",
-    title: "List issues",
-    description:
-      "Issues of the authenticated app, newest first, with keyset pagination (`GET /v1/issues`).",
-    inputSchema: {
-      type: "object",
-      properties: {
-        limit: PAGE_LIMIT_SCHEMA,
-        cursor: CURSOR_SCHEMA,
-        verificationStatus: {
-          type: "string",
-          enum: ["expired", "issued", "max_attempts", "replaced", "verified"],
-          description: "Filter by effective verification status.",
-        },
-        createdFrom: CREATED_FROM_SCHEMA,
-        createdTo: CREATED_TO_SCHEMA,
-      },
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY_API("List issues"),
-    call: (client, args) =>
-      client.listIssues(
-        pick(args, [
-          "limit",
-          "cursor",
-          "verificationStatus",
-          "createdFrom",
-          "createdTo",
-        ]) as ListIssuesInput,
-      ),
-  },
-  {
-    kind: "api",
-    name: "get_balance",
-    title: "Get credit balance",
-    description:
-      "Credit balance of the wallet the key spends from (`GET /v1/balance`). Out of credit, " +
-      "`issue_otp` fails with 402 PAYMENT_REQUIRED: tell the person so they can add credits.",
-    inputSchema: {
-      type: "object",
-      properties: {},
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY_API("Get credit balance"),
-    call: (client) => client.getBalance(),
-  },
-  {
-    kind: "api",
-    name: "list_credit_ledger",
-    title: "List credit ledger",
-    description:
-      "Credit ledger entries visible to the authenticated app, newest first (`GET /v1/credit-ledger`).",
-    inputSchema: {
-      type: "object",
-      properties: {
-        limit: PAGE_LIMIT_SCHEMA,
-        cursor: CURSOR_SCHEMA,
-        entryType: {
-          type: "string",
-          enum: [
-            "clawback",
-            "credit",
-            "debit",
-            "promo_credit",
-            "promo_expire",
-            "promo_revoke",
-            "refund",
-          ],
-          description: "Filter by entry type.",
-        },
-        createdFrom: CREATED_FROM_SCHEMA,
-        createdTo: CREATED_TO_SCHEMA,
-      },
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY_API("List credit ledger"),
-    call: (client, args) =>
-      client.listCreditLedger(
-        pick(args, [
-          "limit",
-          "cursor",
-          "entryType",
-          "createdFrom",
-          "createdTo",
-        ]) as ListCreditLedgerInput,
-      ),
-  },
-  {
-    kind: "api",
-    name: "list_templates",
-    title: "List message templates",
-    description:
-      "Message templates the app can issue with (`GET /v1/templates`).",
-    inputSchema: {
-      type: "object",
-      properties: {},
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY_API("List message templates"),
-    call: (client) => client.listTemplates(),
-  },
-  {
-    kind: "api",
-    name: "get_template",
-    title: "Get a message template",
-    description:
-      "One template with its body and declared variables (`GET /v1/templates/{templateId}`).",
-    inputSchema: {
-      type: "object",
-      properties: {
-        templateId: {
-          type: "string",
-          minLength: 1,
-          maxLength: 128,
-          description: "Template id from `list_templates`.",
-        },
-      },
-      required: ["templateId"],
-      additionalProperties: false,
-    },
-    annotations: READ_ONLY_API("Get a message template"),
-    call: (client, args) =>
-      client.getTemplate(pick(args, ["templateId"]) as GetTemplateInput),
-  },
+    call: (client, args) => call(client, pick(args, fields)),
+  };
+};
+
+/** Docs tools first, then the API tools in document order. */
+export const MCP_TOOLS: readonly McpTool[] = [
+  ...DOCS_TOOLS,
+  ...API_TOOL_DEFINITIONS.map(toApiTool),
 ];
 
 const TOOLS_BY_NAME = new Map(MCP_TOOLS.map((tool) => [tool.name, tool]));
@@ -482,6 +205,14 @@ export class McpToolArgumentError extends Error {
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const TYPE_CHECKS: Readonly<Record<string, (value: unknown) => boolean>> = {
+  string: (value) => typeof value === "string",
+  integer: (value) => Number.isInteger(value),
+  number: (value) => typeof value === "number" && Number.isFinite(value),
+  boolean: (value) => typeof value === "boolean",
+  object: isPlainObject,
+};
 
 /**
  * Required-argument and shape checks only. Value rules (lengths, ranges,
@@ -513,16 +244,7 @@ export const normalizeToolArguments = (
     const value = args[name];
     if (value === undefined || value === null) continue;
     const type = (property as { type?: string }).type;
-    const ok =
-      type === "string"
-        ? typeof value === "string"
-        : type === "integer"
-          ? Number.isInteger(value)
-          : type === "boolean"
-            ? typeof value === "boolean"
-            : type === "object"
-              ? isPlainObject(value)
-              : true;
+    const ok = type === undefined || (TYPE_CHECKS[type]?.(value) ?? true);
     if (!ok) {
       throw new McpToolArgumentError(
         `\`${name}\` must be ${type === "integer" ? "an integer" : `a ${type}`}`,
