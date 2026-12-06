@@ -86,10 +86,10 @@ describe("local MCP server", () => {
       "issue_otp",
       "verify_otp",
       "get_issue_status",
-      "get_issue",
       "list_issues",
-      "get_balance",
+      "get_issue",
       "list_credit_ledger",
+      "get_balance",
       "list_templates",
       "get_template",
     ]);

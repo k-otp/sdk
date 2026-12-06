@@ -29,6 +29,11 @@ Only the listed arguments are accepted. The tools run the same `/v1`
 operations as the SDK, with the same keys, scopes, rate limits, idempotency
 and billing.
 
+Both servers build the API tools from the `x-mcp-tool` extension that each
+operation carries in the [OpenAPI document](https://api.k-otp.dev/openapi/v1.json):
+the tool name, description, behaviour hints and arguments. A local server
+from an SDK release lists the tools of the API version it was built from.
+
 ## Remote server
 
 Claude Code:
