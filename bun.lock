@@ -88,7 +88,7 @@
     },
     "packages/sdk": {
       "name": "@k-otp/sdk",
-      "version": "2.6.1",
+      "version": "2.6.2",
       "bin": {
         "k-otp": "./dist/bin/k-otp.js",
       },
