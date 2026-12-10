@@ -81,6 +81,9 @@ jobs:
       - name: OpenAPI drift (generated types + contract vs spec/openapi.json)
         run: bun run check:openapi
 
+      - name: Verify production contract PR synchronization
+        run: bash scripts/test-sync-deployed-openapi.sh
+
       - name: Unit tests
         run: bun run test
 

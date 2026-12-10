@@ -1,0 +1,36 @@
+name: Sync deployed OpenAPI
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha256:
+        description: SHA-256 of the deployed snapshot (compact JSON)
+        type: string
+        required: true
+
+permissions: {}
+concurrency:
+  group: sync-production-openapi
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Refresh from the deployed specification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+        run: bash scripts/sync-deployed-openapi.sh
