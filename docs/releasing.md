@@ -217,8 +217,9 @@ it compares existing PyPI files and uploads only missing files. The original
 
 Publishing a `server-sdk-vX.Y.Z` release starts the
 [PHP distribution workflow](https://github.com/k-otp/sdk-php/actions/workflows/sync-release.yml)
-after its assets are public. The release workflow passes the tag to the PHP
-repository and waits for its Composer installation check. The PHP workflow
+after its assets are public. The release starts a separate dispatch run on
+`main` so that its environment credentials are available. It waits for the
+Composer installation check in the PHP repository. The PHP workflow
 checks the archive against the release index, SHA256SUMS and PHP validation
 report, then publishes the distribution commit and Composer tag together.
 
