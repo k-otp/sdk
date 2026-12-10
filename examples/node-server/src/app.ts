@@ -25,6 +25,8 @@ type PendingOtp = {
   idempotencyKey: string;
   issueId?: string;
   verified?: boolean;
+  verifying?: boolean;
+  verifyOutcomeUnknown?: boolean;
   /** Epoch ms after which the entry is dropped. */
   expiresAt: number;
 };
@@ -46,7 +48,7 @@ const MAX_BODY_BYTES = 10_000;
 /** An oversize body is drained (so the client reads the 400) up to this cap. */
 const MAX_DRAIN_BYTES = 1_000_000;
 
-/** Errors after which the send may or may not have happened. */
+/** Errors after which the outcome of an OTP request may be uncertain. */
 const AMBIGUOUS = new Set([
   "TIMEOUT",
   "NETWORK_ERROR",
@@ -190,7 +192,7 @@ export const createHandler = (otp: OtpServerClient) => {
 
   const sessionId = (req: IncomingMessage, res: ServerResponse): string => {
     const match = /(?:^|;\s*)sid=([\w-]+)/.exec(req.headers.cookie ?? "");
-    if (match?.[1]) return match[1];
+    if (match?.[1] && getPending(match[1])) return match[1];
     const sid = randomUUID();
     res.setHeader("set-cookie", `sid=${sid}; HttpOnly; SameSite=Lax; Path=/`);
     return sid;
@@ -246,6 +248,8 @@ export const createHandler = (otp: OtpServerClient) => {
             purpose: "signup",
             idempotencyKey: pending.idempotencyKey,
           });
+          if (getPending(sid) !== pending)
+            return send(res, 409, { error: "CHALLENGE_CHANGED" });
           pending.issueId = result.issueId;
           return send(res, 200, {
             expiresAt: result.expiresAt,
@@ -254,7 +258,8 @@ export const createHandler = (otp: OtpServerClient) => {
         } catch (error) {
           if (!isOtpApiError(error)) throw error;
           // Definitive failure: the next send is a new attempt.
-          if (!AMBIGUOUS.has(error.code)) sessions.delete(sid);
+          if (!AMBIGUOUS.has(error.code) && getPending(sid) === pending)
+            sessions.delete(sid);
           return sendError(res, error);
         }
       }
@@ -263,15 +268,32 @@ export const createHandler = (otp: OtpServerClient) => {
         const pending = getPending(sid);
         if (!pending?.issueId)
           return send(res, 409, { error: "NO_PENDING_CODE" });
-        // A repeated submit after success: the API would now answer
-        // ALREADY_VERIFIED, so answer from the session instead.
         if (pending.verified) return send(res, 200, { verified: true });
-        const code = String(body.code ?? "").trim();
+        if (pending.verifying)
+          return send(res, 409, { error: "VERIFICATION_PENDING" });
+        pending.verifying = true;
         try {
-          const result = await otp.verify({ issueId: pending.issueId, code });
+          const issueId = pending.issueId;
+          if (pending.verifyOutcomeUnknown) {
+            // Check the challenge this session issued. Never replay the code
+            // after a lost response or use an issue ID supplied by the browser.
+            const status = await otp.getStatus({ issueId });
+            if (getPending(sid) !== pending)
+              return send(res, 409, { error: "CHALLENGE_CHANGED" });
+            if (
+              status.issueId !== issueId ||
+              status.purpose !== "signup" ||
+              status.verificationStatus !== "verified"
+            )
+              return send(res, 409, { error: "VERIFICATION_PENDING" });
+            pending.verified = true;
+            return send(res, 200, { verified: true });
+          }
+          const code = String(body.code ?? "").trim();
+          const result = await otp.verify({ issueId, code });
+          if (getPending(sid) !== pending || result.issueId !== issueId)
+            return send(res, 409, { error: "CHALLENGE_CHANGED" });
           pending.verified = result.verified;
-          // result.verified is the server-side proof: mark the phone number
-          // as verified for this user/session here.
           return send(res, 200, {
             verified: result.verified,
             reasonCode: result.reasonCode,
@@ -279,7 +301,11 @@ export const createHandler = (otp: OtpServerClient) => {
           });
         } catch (error) {
           if (!isOtpApiError(error)) throw error;
+          if (AMBIGUOUS.has(error.code) && error.code !== "TOO_MANY_REQUESTS")
+            pending.verifyOutcomeUnknown = true;
           return sendError(res, error);
+        } finally {
+          pending.verifying = false;
         }
       }
       return send(res, 404, { error: "NOT_FOUND" });

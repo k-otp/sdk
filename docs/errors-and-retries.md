@@ -172,10 +172,20 @@ async function issueWithRetry(otp, input, attempts = 3) {
 }
 ```
 
-`verify` is naturally safe to retry: a successful verification is one-time, so
-a retry after an ambiguous success resolves with `reasonCode:
-"ALREADY_VERIFIED"`, which you can treat as success when the first attempt's
-outcome was unknown. Note that each wrong code consumes an attempt.
+### Recovering a verification
+
+Each incorrect `verify` submission uses an attempt. If a response is lost,
+keep the challenge pending. On the backend, look up the `issueId` you saved
+for this session, phone number and purpose when you issued the code. Use a
+secret key with the `otp:status` scope to call `getStatus({ issueId })`.
+Complete the pending challenge only when the returned issue and purpose match
+and `verificationStatus === "verified"`. If the lookup fails or the status
+is still outstanding, keep access pending and let the user check again or
+request a new code.
+
+`verified: false` with `ALREADY_VERIFIED` means the code has already been
+consumed. That response alone cannot authorize a login. Once the backend has
+recorded success for this challenge, return the stored result on repeat submits.
 
 ## Rate limits (429)
 
@@ -226,7 +236,7 @@ if (isOtpApiError(error) && error.code === "TOO_MANY_REQUESTS") {
 | `MAX_ATTEMPTS` | No attempts left. | Offer a new code (new idempotency key). |
 | `EXPIRED` | Code expired (default 3 minutes). | Offer a new code. |
 | `REPLACED` | A newer code was issued for this phone + purpose. | Ask for the latest code. |
-| `ALREADY_VERIFIED` | Already used successfully. | Treat as done if you were retrying. |
+| `ALREADY_VERIFIED` | The issue was already consumed. | Return a recorded success for this challenge, or recover a lost response as described above. |
 | `NOT_FOUND` | Unknown `issueId` for this app. | Restart the flow. |
 
 ## Timeouts and cancellation

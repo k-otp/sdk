@@ -1,9 +1,6 @@
-import { createOtpClient } from "../../../packages/sdk/dist/core.js";
-import {
-  KotpClient,
-  KotpTransportError,
-} from "../../../packages/sdk/dist/kiota.js";
-import { createOtpServerClient } from "../../../packages/sdk/dist/server.js";
+import { createOtpClient } from "@k-otp/sdk";
+import { KotpClient, KotpTransportError } from "@k-otp/sdk/kiota";
+import { createOtpServerClient } from "@k-otp/sdk/server";
 
 const baseUrl = "https://sdk.test/v1";
 const input = {

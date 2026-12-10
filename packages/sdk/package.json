@@ -146,6 +146,46 @@
       }
     },
     "./kiota": {
+      "workerd": {
+        "import": {
+          "types": "./dist/kiota.d.ts",
+          "default": "./dist/kiota.js"
+        },
+        "require": {
+          "types": "./dist/kiota.d.cts",
+          "default": "./dist/kiota.cjs"
+        }
+      },
+      "worker": {
+        "import": {
+          "types": "./dist/kiota.d.ts",
+          "default": "./dist/kiota.js"
+        },
+        "require": {
+          "types": "./dist/kiota.d.cts",
+          "default": "./dist/kiota.cjs"
+        }
+      },
+      "edge-light": {
+        "import": {
+          "types": "./dist/kiota.d.ts",
+          "default": "./dist/kiota.js"
+        },
+        "require": {
+          "types": "./dist/kiota.d.cts",
+          "default": "./dist/kiota.cjs"
+        }
+      },
+      "deno": {
+        "import": {
+          "types": "./dist/kiota.d.ts",
+          "default": "./dist/kiota.js"
+        },
+        "require": {
+          "types": "./dist/kiota.d.cts",
+          "default": "./dist/kiota.cjs"
+        }
+      },
       "browser": {
         "types": "./dist/kiota.d.ts",
         "default": "./dist/kiota.browser.js"

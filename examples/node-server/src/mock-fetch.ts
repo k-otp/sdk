@@ -56,6 +56,19 @@ export const mockFetch: typeof fetch = async (input, init) => {
     ].filter((entry) => !entryType || entry.entryType === entryType);
     return reply({ items: entries.slice(0, limit) });
   }
+  if (request.method === "GET" && path.endsWith("/status")) {
+    const issueId = new URL(request.url).searchParams.get("issueId") ?? "";
+    const issue = issues.get(issueId);
+    if (!issue) return reply({ code: "NOT_FOUND", message: "Not found" }, 404);
+    return reply({
+      issueId,
+      purpose: "signup",
+      verificationStatus: issue.verifiedAt ? "verified" : "issued",
+      attemptsRemaining: issue.attempts,
+      expiresAt: issue.expiresAt,
+      verifiedAt: issue.verifiedAt,
+    });
+  }
   const body = (await request.json().catch(() => ({}))) as Record<
     string,
     string
