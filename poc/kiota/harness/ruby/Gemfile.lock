@@ -1,29 +1,41 @@
 GEM
   remote: https://rubygems.org/
   specs:
-    faraday (2.14.4)
-      faraday-net_http (>= 2.0, < 3.5)
+    faraday (2.16.0)
+      faraday-net_http (>= 2.0, < 3.6)
       json
       logger
-    faraday-net_http (3.4.4)
+    faraday-net_http (3.5.0)
       net-http (~> 0.5)
     iso8601 (0.13.0)
-    json (3.0.2)
+    json (3.1.0)
     logger (1.7.0)
-    microsoft_kiota_abstractions (0.24.0)
+    microsoft_kiota_abstractions (0.26.0)
       iso8601 (~> 0.13.0)
-      stduritemplate (>= 0.0.39, < 2.1.0)
-    microsoft_kiota_faraday (0.24.0)
+      stduritemplate (>= 2.0.13, < 2.1.0)
+    microsoft_kiota_faraday (0.26.0)
       faraday (~> 2.7, >= 2.7.2)
-      microsoft_kiota_abstractions (= 0.24.0)
-    microsoft_kiota_serialization_json (0.24.0)
-      json (>= 2.6.3, < 3.1.0)
-      microsoft_kiota_abstractions (= 0.24.0)
+      microsoft_kiota_abstractions (= 0.26.0)
+    microsoft_kiota_serialization_form (0.26.0)
+      microsoft_kiota_abstractions (= 0.26.0)
       uuidtools (>= 2.2, < 3.1)
-    net-http (0.9.1)
+    microsoft_kiota_serialization_json (0.26.0)
+      json (>= 2.6.3, < 3.2.0)
+      microsoft_kiota_abstractions (= 0.26.0)
+      uuidtools (>= 2.2, < 3.1)
+    microsoft_kiota_serialization_multipart (0.26.0)
+      microsoft_kiota_abstractions (= 0.26.0)
+    microsoft_kiota_serialization_text (0.26.0)
+      microsoft_kiota_abstractions (= 0.26.0)
+      uuidtools (>= 2.2, < 3.1)
+    net-http (0.10.0)
+      net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
-    stduritemplate (2.0.12)
-    uri (1.1.1)
+    net-protocol (0.4.0)
+      timeout
+    stduritemplate (2.0.13)
+    timeout (0.6.1)
+    uri (1.1.2)
     uuidtools (3.0.0)
 
 PLATFORMS
@@ -31,9 +43,12 @@ PLATFORMS
   ruby
 
 DEPENDENCIES
-  microsoft_kiota_abstractions (= 0.24.0)
-  microsoft_kiota_faraday (= 0.24.0)
-  microsoft_kiota_serialization_json (= 0.24.0)
+  microsoft_kiota_abstractions (= 0.26.0)
+  microsoft_kiota_faraday (= 0.26.0)
+  microsoft_kiota_serialization_form (= 0.26.0)
+  microsoft_kiota_serialization_json (= 0.26.0)
+  microsoft_kiota_serialization_multipart (= 0.26.0)
+  microsoft_kiota_serialization_text (= 0.26.0)
 
 RUBY VERSION
    ruby 3.3.6p108

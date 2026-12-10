@@ -80,7 +80,7 @@ in result JSON and logs). The action and CLI are separate pins:
 | PHP | PHP 8.4.4, Composer 2.8.6 | Bundle 2.1.0 + Composer lock |
 | Go | Go 1.26.5 | Abstractions 1.11.1, HTTP 1.5.4 + module sums |
 | Python | Python 3.13.2 | Bundle 1.14.2 + exact hash-locked requirements |
-| Ruby | Ruby 3.3.6, Bundler 2.5.22 | Abstractions/Faraday/JSON 0.24.0 + Gemfile lock |
+| Ruby | Ruby 3.3.6, Bundler 2.5.22 | Abstractions, Faraday and serializers 0.26.0 + Gemfile lock |
 | Dart | Dart 3.9.4 | Bundle 0.1.1 + Pub lock |
 | TypeScript | Bun 1.4.2, ttsc 0.30.4, TypeScript 7.0.2 | Bundle 1.0.0-preview.106 + Bun lock |
 
@@ -116,15 +116,11 @@ official numeric parser, retaining all numeric constraints. Dart's optional
 unconstrained error `data` uses `additionalProperties` to preserve the JSON tree
 through the official additional-data path.
 
-Ruby, Dart and TypeScript require the small `preview/<language>/` compatibility
-compatibility layers as well as the generated artifact and K-OTP retry policy.
-They repair enum wire values, dynamic JSON/boolean handling and null response
-objects through the official runtime. Ruby uses a narrowly guarded parser
-prepend; it is process-wide and version-specific. Native guard tests verify
-that unrelated parser errors still propagate, all Dart enum query values are
-sent correctly, and null objects remain distinct from empty objects. The
-packaged SDK alone is not the validated profile. No Kiota/runtime fork or
-generated source patch is used.
+Ruby uses Kiota's JSON parser and serializer directly. Its native tests cover
+enum arrays, nested additional data and parser errors. The Dart and TypeScript
+wrappers adapt enum query values and null responses where required. The wire
+tests exercise these wrappers and the K-OTP retry policy through installed
+packages.
 
 `reproduce.ts Java` confirms the smallest oneOf error-mapping
 failure/fix; `reproduce.ts Go` confirms the nil optional-date panic in 1.9.3 and

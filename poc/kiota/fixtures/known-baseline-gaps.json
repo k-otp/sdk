@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "kiotaVersion": "1.35.0+114aa7ee609262d892fd9ceb02b2d9f7ecb84190",
+    "kiotaVersion": "1.39.0+ba380a30ec1388a4f48111a7dff36a05d821de5e",
     "specSha256": "8459fe77fe6a4107537038d3adbb960fdb0e93ef8c938fae8503f39441eb0c88",
     "fixtureSha256": "ddf1b7a9dc72dfe19bf078b8db2fc4c0c1f9b193b51162f5c19be4befe405170",
-    "sourceRunId": "37515801223",
-    "sourceHeadCommit": "ffda3fb092f9b8a0795ccbb759a4fd936ba656b2",
-    "note": "Core/HTTP/existing comparison observed in sourceRunId; Ruby/Dart/TypeScript raw cases re-observed locally after the reviewed runtime/usage fixes. CI never updates this file."
+    "sourceRunId": "48557559183",
+    "sourceHeadCommit": "9c2a123ac552d1f2a029a56e853b5323f4e9b9c0",
+    "note": "The source run records the non-Ruby comparisons. Ruby raw signatures were rechecked with Kiota 1.39.0 and the official 0.26.0 runtimes. CI never updates this file."
   },
   "targets": {
     "CSharp/raw": {
@@ -681,7 +681,9 @@
           "diagnostic": null
         },
         "ledger": {
-          "failures": ["response field items.0.entryType differs"],
+          "failures": [
+            "response field items.0.entryType differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
@@ -818,66 +820,15 @@
     "Ruby/raw": {
       "reason": "Unmodified OpenAPI 3.1 oneOf/const generation baseline; the supported overlay profile must pass all contracts.",
       "cases": {
-        "issue-0": {
-          "failures": [
-            "response field attemptsRemaining differs",
-            "response field issueId differs"
-          ],
-          "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
-        },
-        "issue-1": {
-          "failures": [
-            "response field attemptsRemaining differs",
-            "response field issueId differs"
-          ],
-          "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
-        },
-        "issue-2": {
-          "failures": [
-            "response field attemptsRemaining differs",
-            "response field issueId differs"
-          ],
-          "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
-        },
-        "issue-3": {
-          "failures": [
-            "response field attemptsRemaining differs",
-            "response field issueId differs"
-          ],
-          "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
-        },
-        "verify-false": {
-          "failures": [
-            "response field reasonCode differs",
-            "response field verified differs"
-          ],
-          "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
-        },
         "status-encoding": {
           "failures": [
             "response field deliveryStatus differs",
-            "response field overallStatus differs",
-            "response field providerOutcomeAmbiguous differs"
+            "response field overallStatus differs"
           ],
           "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
+          "exception": null,
+          "outcome": null,
+          "diagnostic": null
         },
         "issues-page-0": {
           "failures": [
@@ -900,35 +851,13 @@
           "diagnostic": null
         },
         "ledger": {
-          "failures": ["response field items.0.entryType differs"],
+          "failures": [
+            "response field items.0.entryType differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
-        },
-        "balance-object": {
-          "failures": [
-            "response field promoBalance differs",
-            "response field promoNextExpiry.amount differs",
-            "response field promoNextExpiry.at differs",
-            "response field walletId differs",
-            "response field walletScope differs"
-          ],
-          "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
-        },
-        "balance-null": {
-          "failures": [
-            "response field promoBalance differs",
-            "response field walletId differs",
-            "response field walletScope differs"
-          ],
-          "received": 1,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
         },
         "error-400": {
           "failures": [
@@ -1055,13 +984,6 @@
           "exception": "MicrosoftKiotaAbstractions::ApiError",
           "outcome": null,
           "diagnostic": null
-        },
-        "issue-explicit-retry": {
-          "failures": ["response field issueId differs"],
-          "received": 2,
-          "exception": "NameError",
-          "outcome": "unexpected_exception",
-          "diagnostic": "Error during deserialization"
         }
       }
     },
@@ -1134,7 +1056,9 @@
           "diagnostic": null
         },
         "error-402": {
-          "failures": ["response field data differs"],
+          "failures": [
+            "response field data differs"
+          ],
           "received": 1,
           "exception": "Issue402Error",
           "outcome": null,
@@ -1327,7 +1251,10 @@
       "examples": [
         {
           "file": "generated/Balance/BalanceRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/balance"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/balance"
+          ],
           "status": "passed",
           "failures": []
         },
@@ -1342,7 +1269,10 @@
         },
         {
           "file": "generated/Issue/IssueRequestBuilder.http",
-          "operation": ["POST", "{{hostAddress}}/issue"],
+          "operation": [
+            "POST",
+            "{{hostAddress}}/issue"
+          ],
           "status": "failed",
           "failures": [
             "example request body is not valid JSON (generation is preserved verbatim)"
@@ -1359,31 +1289,46 @@
         },
         {
           "file": "generated/Issues/Item/WithIssueItemRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/issues/"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/issues/"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Status/StatusRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/status?issueId={{issueId}}"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/status?issueId={{issueId}}"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Templates/Item/WithTemplateItemRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/templates/"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/templates/"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Templates/TemplatesRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/templates"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/templates"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Verify/VerifyRequestBuilder.http",
-          "operation": ["POST", "{{hostAddress}}/verify"],
+          "operation": [
+            "POST",
+            "{{hostAddress}}/verify"
+          ],
           "status": "failed",
           "failures": [
             "example request body is not valid JSON (generation is preserved verbatim)"
@@ -1396,7 +1341,10 @@
       "examples": [
         {
           "file": "generated/Balance/BalanceRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/balance"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/balance"
+          ],
           "status": "passed",
           "failures": []
         },
@@ -1411,7 +1359,10 @@
         },
         {
           "file": "generated/Issue/IssueRequestBuilder.http",
-          "operation": ["POST", "{{hostAddress}}/issue"],
+          "operation": [
+            "POST",
+            "{{hostAddress}}/issue"
+          ],
           "status": "failed",
           "failures": [
             "example request body is not valid JSON (generation is preserved verbatim)"
@@ -1428,31 +1379,46 @@
         },
         {
           "file": "generated/Issues/Item/WithIssueItemRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/issues/"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/issues/"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Status/StatusRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/status?issueId={{issueId}}"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/status?issueId={{issueId}}"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Templates/Item/WithTemplateItemRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/templates/{{templateId}}"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/templates/{{templateId}}"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Templates/TemplatesRequestBuilder.http",
-          "operation": ["GET", "{{hostAddress}}/templates"],
+          "operation": [
+            "GET",
+            "{{hostAddress}}/templates"
+          ],
           "status": "passed",
           "failures": []
         },
         {
           "file": "generated/Verify/VerifyRequestBuilder.http",
-          "operation": ["POST", "{{hostAddress}}/verify"],
+          "operation": [
+            "POST",
+            "{{hostAddress}}/verify"
+          ],
           "status": "failed",
           "failures": [
             "example request body is not valid JSON (generation is preserved verbatim)"
@@ -1464,42 +1430,54 @@
       "reason": "Existing public normalized error view differs from the raw-envelope comparison.",
       "cases": {
         "error-400": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "error-401": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "error-403": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "error-404": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "error-409": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "error-402": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
@@ -1516,35 +1494,45 @@
           "diagnostic": null
         },
         "error-500": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "error-503": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "undefined-error": {
-          "failures": ["response field defined differs"],
+          "failures": [
+            "response field defined differs"
+          ],
           "received": 1,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "issue-invalid-idempotency": {
-          "failures": ["expected configuration_error outcome"],
+          "failures": [
+            "expected configuration_error outcome"
+          ],
           "received": 0,
           "exception": null,
           "outcome": null,
           "diagnostic": null
         },
         "issue-missing-idempotency": {
-          "failures": ["expected configuration_error outcome"],
+          "failures": [
+            "expected configuration_error outcome"
+          ],
           "received": 0,
           "exception": null,
           "outcome": null,

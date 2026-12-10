@@ -1041,40 +1041,6 @@ try {
       "require 'k_otp_api_client'",
     );
     await Bun.write(path.join(consumer, "runner.rb"), rubySource);
-    await cp(
-      path.join(root, "sdks/ruby/lib/kotp_sdk/compatibility.rb"),
-      path.join(consumer, "usage.rb"),
-    );
-    const rubyInput = await Bun.file(
-      path.join(
-        root,
-        variant === "overlay"
-          ? path.relative(root, path.join(out, "reports/openapi-overlay.json"))
-          : config.spec,
-      ),
-    ).json();
-    const enumWireValues: Record<string, string> = {};
-    function enumValues(node: unknown) {
-      if (node === null || typeof node !== "object") return;
-      const values = (node as { enum?: unknown }).enum;
-      if (Array.isArray(values)) {
-        for (const value of values) {
-          if (typeof value !== "string") continue;
-          const key = value[0]?.toUpperCase() + value.slice(1);
-          if (enumWireValues[key] && enumWireValues[key] !== value)
-            throw new Failure(
-              "wireContract",
-              "blocked",
-              `Ambiguous Ruby enum wire name ${key}`,
-            );
-          enumWireValues[key] = value;
-        }
-      }
-      for (const child of Object.values(node)) enumValues(child);
-    }
-    enumValues(rubyInput);
-    await json(path.join(consumer, "enum-wire-values.json"), enumWireValues);
-    await json(path.join(out, "reports/enum-wire-values.json"), enumWireValues);
     await execute(
       "packageConsumer",
       "gem-load",

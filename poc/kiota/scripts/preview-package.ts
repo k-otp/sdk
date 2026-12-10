@@ -127,28 +127,6 @@ export async function preparePreviewSdk(language: string, sdk: string) {
     await cp(path.join(source, "lib"), path.join(sdk, "preview"), {
       recursive: true,
     });
-    const input = await Bun.file(
-      path.join(sdk, "../reports/openapi-overlay.json"),
-    ).json();
-    const aliases: Record<string, string> = {};
-    function enumValues(node: unknown) {
-      if (!node || typeof node !== "object") return;
-      const values = (node as { enum?: unknown }).enum;
-      if (Array.isArray(values))
-        for (const value of values) {
-          if (typeof value !== "string") continue;
-          const key = value[0]?.toUpperCase() + value.slice(1);
-          if (aliases[key] && aliases[key] !== value)
-            throw new Error(`Ambiguous enum alias ${key}`);
-          aliases[key] = value;
-        }
-      for (const child of Object.values(node)) enumValues(child);
-    }
-    enumValues(input);
-    await json(
-      path.join(sdk, "preview/kotp_sdk/enum-wire-values.json"),
-      aliases,
-    );
   } else if (language === "dart") {
     await cp(path.join(source, "lib"), path.join(sdk, "lib"), {
       recursive: true,
