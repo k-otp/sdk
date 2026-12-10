@@ -256,8 +256,10 @@ the same main, sources and Javadoc JARs as the verified release.
 2. Configure the `maven-central` GitHub environment for the main branch.
    Store the Portal token's username and password as `CENTRAL_USERNAME` and
    `CENTRAL_PASSWORD`. Store the ASCII-armored signing key and its passphrase
-   as `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE`. Publish the public
-   key to a [Central-supported keyserver](https://central.sonatype.org/publish/requirements/gpg/).
+   as `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE`. Upload the public
+   key to `keys.openpgp.org` and `keyserver.ubuntu.com` and confirm lookup by
+   the full signing fingerprint before the first upload with a new key.
+   [Central signing requirements](https://central.sonatype.org/publish/requirements/gpg/)
 3. Run the staging workflow for an existing native SDK tag. It verifies the
    GitHub release index and all JVM files, then builds fresh Maven and Gradle
    consumers. The default run only stages the artifacts.

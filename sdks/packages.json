@@ -10,12 +10,12 @@
     "Java": {
       "version": "0.2.1",
       "entry": "dev.kotp.sdk.KotpClient",
-      "package": "dev.kotp:kotp-sdk"
+      "package": "dev.k-otp:kotp-sdk"
     },
     "Kotlin": {
       "version": "0.2.1",
       "entry": "dev.kotp.sdk.KotpClient (Java JAR)",
-      "package": "dev.kotp:kotp-sdk"
+      "package": "dev.k-otp:kotp-sdk"
     },
     "PHP": {
       "version": "0.2.1",

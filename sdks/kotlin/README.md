@@ -1,7 +1,14 @@
 # K-OTP server client for Kotlin/JVM
 
-Install the Java release JAR using the [Java installation guide](../java/README.md).
-Kotlin/JVM uses the same `dev.kotp:kotp-sdk:0.2.1` package and public API.
+Java and Kotlin/JVM share the same Maven Central artifact. Add Maven Central
+to your Gradle repositories and the SDK to your application's dependencies.
+
+```kotlin
+repositories { mavenCentral() }
+dependencies { implementation("dev.k-otp:kotp-sdk:0.2.1") }
+```
+
+For Maven, follow the [Java installation guide](../java/README.md).
 
 ```kotlin
 import dev.kotp.sdk.KotpClient

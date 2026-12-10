@@ -1,19 +1,11 @@
 # K-OTP server client for Java and Kotlin/JVM
 
-Install the local `dev.kotp:kotp-sdk:0.2.1` JAR and reference
-it as a Maven dependency. Java 17 bytecode is supplied.
-
-Download the JAR, POM, sources and Javadoc from the release, then install them:
-
-```sh
-mvn install:install-file -Dfile=kotp-sdk-0.2.1.jar -DpomFile=kotp-sdk-0.2.1.pom -Dsources=kotp-sdk-0.2.1-sources.jar -Djavadoc=kotp-sdk-0.2.1-javadoc.jar
-```
-
-Add this dependency to your application's POM:
+Install the Java 17-compatible SDK from Maven Central. Add this dependency
+to your application's `pom.xml`.
 
 ```xml
 <dependency>
-  <groupId>dev.kotp</groupId>
+  <groupId>dev.k-otp</groupId>
   <artifactId>kotp-sdk</artifactId>
   <version>0.2.1</version>
 </dependency>
@@ -26,9 +18,12 @@ try (KotpClient client = new KotpClient(System.getenv("K_OTP_SECRET_KEY"))) {
 }
 ```
 
-Kotlin/JVM consumes the same JAR:
+Kotlin/JVM uses the same artifact. The [Kotlin guide](../kotlin/README.md)
+includes the Gradle dependency.
 
 ```kotlin
+import dev.kotp.sdk.KotpClient
+
 KotpClient(System.getenv("K_OTP_SECRET_KEY")).use { client ->
     val balance = client.balance()
 }

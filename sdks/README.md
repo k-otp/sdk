@@ -8,7 +8,7 @@ Keep secret keys on your server, and phone numbers and verification codes as str
 | Language | Package | Guide | Tested runtime |
 | --- | --- | --- | --- |
 | C# | `KOtp.Sdk` | [.NET](dotnet/README.md) | .NET 8 |
-| Java | `dev.kotp:kotp-sdk` | [Java](java/README.md) | JDK 21 |
+| Java | `dev.k-otp:kotp-sdk` | [Java](java/README.md) | JDK 21 |
 | Kotlin/JVM | same Java JAR | [Kotlin/JVM](kotlin/README.md) | Kotlin 2.5.0 / JDK 21 |
 | PHP | `k-otp/sdk` | [PHP](php/README.md) | PHP 8.4 |
 | Go | `github.com/k-otp/sdk/sdks/go` | [Go](go/README.md) | Go 1.27 |
@@ -22,6 +22,7 @@ Native SDKs have independent versions from npm (`0.2.1` requires K-OTP API
 Install the PHP SDK with `composer require k-otp/sdk` from
 [Packagist](https://packagist.org/packages/k-otp/sdk) and the Python SDK with `python -m pip install kotp-sdk` from
 [PyPI](https://pypi.org/project/kotp-sdk/). Go is installed from its version tag.
+Java and Kotlin/JVM share [one Maven Central artifact](https://central.sonatype.com/artifact/dev.k-otp/kotp-sdk).
 You can also download native packages and verify them against `SHA256SUMS` from
 [GitHub Releases](https://github.com/k-otp/sdk/releases/tag/server-sdk-v0.2.1).
 

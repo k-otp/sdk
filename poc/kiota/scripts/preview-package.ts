@@ -18,6 +18,13 @@ export const previewPackages: Record<
   ]),
 );
 export const previewRoot = path.join(root, "sdks");
+const [jvmGroup, jvmArtifact] = packages.targets.Java.package.split(":");
+export function useJvmCoordinates(pom: string) {
+  return pom.replace(
+    "<groupId>dev.kotp.poc</groupId><artifactId>kiota-sdk</artifactId>",
+    `<groupId>${jvmGroup}</groupId><artifactId>${jvmArtifact}</artifactId>`,
+  );
+}
 export function consumerSource(language: string, filename: string) {
   if (process.env.POC_PROFILE !== "preview")
     return path.join(root, "poc/kiota/harness", language, filename);
@@ -164,13 +171,10 @@ export async function preparePreviewSdk(language: string, sdk: string) {
     const file = path.join(sdk, "pom.xml");
     await Bun.write(
       file,
-      (await Bun.file(file).text())
-        .replaceAll("dev.kotp.poc", "dev.kotp")
-        .replaceAll("kiota-sdk", "kotp-sdk")
-        .replace(
-          "<build>",
-          `<name>K-OTP SDK</name><description>K-OTP server SDK for Java and Kotlin/JVM</description><url>https://k-otp.dev</url><licenses><license><name>MIT</name><url>https://opensource.org/licenses/MIT</url></license></licenses><scm><url>${metadata}</url><connection>scm:git:${metadata}.git</connection></scm><developers><developer><id>k-otp</id><name>K-OTP</name></developer></developers><build>`,
-        ),
+      useJvmCoordinates(await Bun.file(file).text()).replace(
+        "<build>",
+        `<name>K-OTP SDK</name><description>K-OTP server SDK for Java and Kotlin/JVM</description><url>https://k-otp.dev</url><licenses><license><name>MIT</name><url>https://opensource.org/licenses/MIT</url></license></licenses><scm><url>${metadata}</url><connection>scm:git:${metadata}.git</connection></scm><developers><developer><id>k-otp</id><name>K-OTP</name></developer></developers><build>`,
+      ),
     );
   } else if (language === "python") {
     const file = path.join(sdk, "pyproject.toml");
