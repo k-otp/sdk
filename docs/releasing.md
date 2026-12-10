@@ -208,10 +208,30 @@ release index and checksums. On a rerun, it uploads only missing distributions
 and checks existing hashes. For the next Python release, update the tag,
 version and reviewed index digest together.
 
-NuGet, Maven Central, RubyGems, pub.dev and Packagist need publisher
+### PHP on Packagist
+
+For each stable native release starting with 0.2.0, the
+[PHP distribution workflow](https://github.com/k-otp/sdk-php/actions/workflows/sync-release.yml)
+checks for new upstream releases every six hours. It checks the archive against
+the release index, SHA256SUMS and PHP validation report, copies the generated
+client and wrapper, and pushes the distribution commit and version tag together.
+Composer reads the version from the tag and installs dependencies from its manifest.
+
+To publish immediately or repeat a registry check, replace the version below with
+the native release version:
+
+```sh
+gh workflow run sync-release.yml --repo k-otp/sdk-php --ref main -f version=0.2.0
+```
+
+An existing tag is verified on a manual rerun. The installation check uses a new
+Composer project, reads the package from public Packagist and checks the installed
+commit against the tag. If GitHub disables scheduled workflows after 60 days of
+repository inactivity, re-enable the schedule or dispatch the workflow manually.
+See [GitHub's schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+NuGet, Maven Central, RubyGems and pub.dev need publisher
 accounts/namespace ownership configured before registry upload. GitHub release
 assets are installable meanwhile; language guides use this route. Maven assets
 include the real POM, sources and Javadoc; signing and Central credentials are
-configured with the publisher account. Packagist additionally needs a repository
-with composer.json at its root, so it needs a separately configured distribution
-repository before it can be submitted.
+configured with the publisher account.
