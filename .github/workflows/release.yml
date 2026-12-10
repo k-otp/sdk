@@ -89,6 +89,14 @@ jobs:
           done
           echo "has_changesets=${has_changesets}" >>"$GITHUB_OUTPUT"
 
+      # Sampo runs "bun update --lockfile-only --no-save". Bun 1.4.4 and
+      # 1.4.5 leave workspace versions stale with this combination of flags.
+      - name: Set up Bun for Sampo lockfile generation
+        if: ${{ steps.publish_check.outputs.has_changesets == 'true' && steps.publish_check.outputs.should_publish != 'true' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.3
+
       - name: Run Sampo (release PR)
         if: ${{ steps.changesets.outputs.has_changesets == 'true' && steps.publish_check.outputs.should_publish != 'true' }}
         id: sampo
@@ -102,6 +110,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore the workspace Bun version
+        if: ${{ steps.sampo.outcome == 'success' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
 
       # Sampo refreshes bun.lock with `bun update --lockfile-only --no-save`,
       # which also moves every dependency, and the lockfile's copy of the
