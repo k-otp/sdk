@@ -32,6 +32,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test the public coordinate checks
+        run: python3 scripts/test-maven-central.py
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -103,7 +105,8 @@ jobs:
       - name: Check public artifacts and install from Maven Central
         run: |
           for ((attempt=1; attempt<=30; attempt++)); do
-            if [[ $(python3 scripts/check-central-maven.py staged) == present ]]; then
+            state=$(python3 scripts/check-central-maven.py staged --wait-for-publication)
+            if [[ "$state" == present ]]; then
               bash scripts/check-maven-consumers.sh "$VERSION"
               exit 0
             fi
