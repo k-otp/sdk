@@ -1,9 +1,9 @@
 # K-OTP server client for Python
 
-Install the verified 0.2.0 wheel directly from the release:
+Install the SDK from [PyPI](https://pypi.org/project/kotp-sdk/).
 
 ```sh
-python -m pip install "https://github.com/k-otp/sdk/releases/download/server-sdk-v0.2.0/kotp_sdk-0.2.0-py3-none-any.whl#sha256=3a32eb179cc62a822d4c47a480da91aeaedce26f8c3f0313bdb7d8fe1c447f34"
+python -m pip install kotp-sdk
 ```
 
 ```python

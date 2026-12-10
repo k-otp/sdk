@@ -18,11 +18,11 @@ Keep secret keys on your server, and phone numbers and verification codes as str
 | TypeScript | `@k-otp/sdk/kiota` | [TypeScript](typescript/README.md) | Node 20.19 / 22 / 24 |
 
 Native SDKs have independent versions from npm (`0.2.0` requires K-OTP API
-2.0.0 or later, see below). TypeScript shares the version of `@k-otp/sdk`. Download
-native packages from
-[GitHub Releases](https://github.com/k-otp/sdk/releases/tag/server-sdk-v0.2.0);
-package manager registries other than npm are being set up. Verify downloaded
-files against the attached `SHA256SUMS`. Go is installed directly from its version tag.
+2.0.0 or later, see below). TypeScript shares the version of `@k-otp/sdk`.
+Install the Python SDK with `python -m pip install kotp-sdk` from
+[PyPI](https://pypi.org/project/kotp-sdk/). Go is installed from its version tag.
+You can also download native packages and verify them against `SHA256SUMS` from
+[GitHub Releases](https://github.com/k-otp/sdk/releases/tag/server-sdk-v0.2.0).
 
 Responses are native JSON values. Issue requires a trimmed, nonempty ASCII
 `idempotencyKey` of at most 128 characters; the same value is sent in header
