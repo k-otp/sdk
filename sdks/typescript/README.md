@@ -11,11 +11,16 @@ It shares the version of the main package and includes ESM and CommonJS output.
 import { KotpClient, KotpApiError, KotpTransportError } from "@k-otp/sdk/kiota";
 
 const client = new KotpClient({ apiKey: process.env.K_OTP_SECRET_KEY! });
-const balance = await client.balance();
+const issue = await client.issue({ phoneNumber: "01000000000", purpose: "login", idempotencyKey: "example-send" });
+const result = await client.verify({ issueId: issue.issueId, code: "000000" });
+if (!result.verified) console.log(result.reasonCode, result.attemptsRemaining);
 ```
 
 This server client accepts `sk_` keys. Keep keys in server environment variables.
-Responses are ordinary JSON values. The client provides `issue(input)`,
+Responses are ordinary JSON values. `issue` returns `Promise<IssueResult>` and
+`verify` returns `Promise<VerifyResult>`. Both types are exported from
+`@k-otp/sdk/kiota` and use the same contract as the core SDK. Timestamp fields
+such as `expiresAt` and `verifiedAt` are RFC 3339 strings. The client provides `issue(input)`,
 `verify(input)`, `status(issueId)`, `issues(query)`, `issueDetail(issueId)`,
 `creditLedger(query)`, `balance()`, `templates()` and `templateDetail(templateId)`.
 Pass the API's JSON property names in inputs and queries. Preserve phone numbers

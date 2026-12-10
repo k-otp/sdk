@@ -35,6 +35,10 @@ export async function preparePreviewSdk(language: string, sdk: string) {
   await cp(path.join(source, "README.md"), path.join(sdk, "README.md"));
   await cp(path.join(root, "LICENSE"), path.join(sdk, "LICENSE"));
   if (language === "typescript") {
+    await cp(
+      path.join(root, "packages/sdk/src/core/generated/openapi.ts"),
+      path.join(sdk, "contract.ts"),
+    );
     await mkdir(path.join(sdk, "preview"), { recursive: true });
     for (const file of ["index.ts", "compatibility.ts"])
       await cp(path.join(source, file), path.join(sdk, "preview", file));

@@ -63,6 +63,10 @@ await run(
   ],
   "generate",
 );
+await cp(
+  path.join(root, "packages/sdk/src/core/generated/openapi.ts"),
+  path.join(work, "contract.ts"),
+);
 await cp(path.join(root, "sdks/typescript"), path.join(work, "preview"), {
   recursive: true,
 });
@@ -100,11 +104,6 @@ const browser = await Bun.build({
 if (!browser.success || !browser.outputs[0])
   throw new AggregateError(browser.logs, "Kiota browser guard failed");
 await Bun.write(path.join(dist, "kiota.browser.js"), browser.outputs[0]);
-for (const name of ["kiota.d.ts", "kiota.d.cts"])
-  await cp(
-    path.join(root, "packages/sdk/src/kiota/index.d.ts"),
-    path.join(dist, name),
-  );
 console.log(
   "Built @k-otp/sdk/kiota with the pinned Kiota generator and official runtimes",
 );

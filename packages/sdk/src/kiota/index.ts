@@ -1,3 +1,7 @@
+import type { IssueResult, VerifyResult } from "../core/types";
+
+export type { IssueResult, VerifyResult };
+
 /** Server client using the official Kiota request builders and runtimes. */
 export interface RequestOptions {
   headers?: Record<string, string>;
@@ -45,11 +49,11 @@ export declare class KotpClient {
   issue(
     input: Record<string, unknown>,
     options?: RequestOptions,
-  ): Promise<unknown>;
+  ): Promise<IssueResult>;
   verify(
     input: Record<string, unknown>,
     options?: RequestOptions,
-  ): Promise<unknown>;
+  ): Promise<VerifyResult>;
   status(issueId: string, options?: RequestOptions): Promise<unknown>;
   issues(
     query?: Record<string, unknown>,
