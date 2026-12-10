@@ -1,0 +1,76 @@
+name: Dispatch PHP SDK release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Published native SDK release tag
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published native SDK release tag to replay
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: php-release-dispatch
+    permissions:
+      contents: read
+    steps:
+      - name: Check the published native release
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          number='(0|[1-9][0-9]*)'
+          [[ "$TAG" =~ ^server-sdk-v${number}\.${number}\.${number}$ ]] || { echo "Invalid native release tag"; exit 1; }
+          version="${TAG#server-sdk-v}"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" |
+            jq -e --arg tag "$TAG" --arg zip "kotp-sdk-php-$version.zip" '
+              .tag_name == $tag and .draft == false and .prerelease == false and
+              any(.assets[]; .name == $zip and .state == "uploaded" and (.digest | startswith("sha256:")))'
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Obtain a token for the PHP repository
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PHP_DISPATCH_CLIENT_ID }}
+          private-key: ${{ secrets.PHP_DISPATCH_PRIVATE_KEY }}
+          owner: k-otp
+          repositories: sdk-php
+          permission-actions: write
+
+      - name: Dispatch PHP publication and wait for its installation check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh api --method POST repos/k-otp/sdk-php/actions/workflows/sync-release.yml/dispatches \
+            -f ref=main -f "inputs[version]=$VERSION" -F 'inputs[verify_packagist]=true' \
+            -F return_run_details=true --jq .workflow_run_id)
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          echo "[PHP publication and installation check](https://github.com/k-otp/sdk-php/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
+          # Read the Actions run directly so this token needs no Checks permission.
+          while true; do
+            read -r status conclusion < <(gh api "repos/k-otp/sdk-php/actions/runs/$run_id" --jq '[.status, (.conclusion // "pending")] | @tsv')
+            if [[ "$status" == completed ]]; then
+              echo "PHP workflow $run_id: $conclusion"
+              [[ "$conclusion" == success ]]
+              break
+            fi
+            sleep 10
+          done
