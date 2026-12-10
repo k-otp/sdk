@@ -243,3 +243,7 @@ accounts/namespace ownership configured before registry upload. GitHub release
 assets are installable meanwhile; language guides use this route. Maven assets
 include the real POM, sources and Javadoc; signing and Central credentials are
 configured with the publisher account.
+
+## Production OpenAPI updates
+
+After a successful production API deployment, the deployer dispatches `sync-openapi.yml` with the SHA-256 of the compact JSON snapshot. The SDK reads the specification from the public API, regenerates the types, and opens or updates the dedicated `automation/deployed-openapi` PR. CI and the multi-language suite run on the proposed change. Review and merge it through the normal release process. A matching specification leaves main untouched.
