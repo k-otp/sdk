@@ -1,5 +1,11 @@
 # @k-otp/sdk
 
+## 2.6.2 — 2026-12-10
+
+### Patch changes
+
+- [770e1e3](https://github.com/k-otp/sdk/commit/770e1e3c84c9ec4b2cbe97a57f50f4fecbff897e) Update the oRPC client to 1.17.3 and align the Kiota TypeScript runtime packages at 1.0.0-preview.116. — Thanks @imjlk!
+
 ## 2.6.1 — 2026-12-10
 
 ### Patch changes
