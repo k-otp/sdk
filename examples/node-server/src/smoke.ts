@@ -31,7 +31,7 @@ const apiFetch: typeof fetch = async (input, init) => {
   if (url.pathname.endsWith("/verify")) {
     verifyCalls++;
     if (rejectConsumed) {
-      const { issueId } = await request.json();
+      const { issueId } = (await request.json()) as { issueId: string };
       return Response.json({
         issueId,
         verified: false,
