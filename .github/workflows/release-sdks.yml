@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     outputs:
-      tag: ${{ steps.php.outputs.tag }}
+      tag: ${{ steps.collect.outputs.tag }}
     permissions:
       contents: write
       actions: write
@@ -41,22 +41,24 @@ jobs:
           merge-multiple: true
           path: .cache/kiota-poc/release-evidence
       - name: Verify the source, every consumer, package contents and hashes
+        id: collect
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SDK_RUN_ID: ${{ inputs.sdk_run_id }}
-        run: bun run scripts/release-sdks.ts collect .cache/sdk-release .cache/kiota-poc/release-evidence "$SDK_RUN_ID"
+        run: |
+          bun run scripts/release-sdks.ts collect .cache/sdk-release .cache/kiota-poc/release-evidence "$SDK_RUN_ID"
+          tag=$(jq -er .tag .cache/sdk-release/index.json)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Upload the exact verified assets and publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           bun run scripts/release-sdks.ts publish .cache/sdk-release
       - name: Start PHP distribution and wait for the Composer installation check
-        id: php
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=$(jq -er '.tag' .cache/sdk-release/index.json)
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           run_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/dispatch-php.yml/dispatches" \
             -f ref=main -f "inputs[tag]=$tag" -F return_run_details=true --jq .workflow_run_id)
           [[ "$run_id" =~ ^[0-9]+$ ]]
@@ -85,3 +87,16 @@ jobs:
           [[ "$run_id" =~ ^[0-9]+$ ]]
           echo "[Maven Central distribution](https://github.com/$GITHUB_REPOSITORY/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
           bash .github/scripts/wait-for-workflow.sh "$GITHUB_REPOSITORY" "$run_id"
+
+  check-public-guides:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify English and Korean public server SDK guides
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: python3 scripts/check-released-sdk-docs.py "$TAG"

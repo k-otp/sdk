@@ -238,6 +238,10 @@ A replay verifies the existing tag and installs it from public Packagist.
 To reconcile all missing tags, run the PHP distribution workflow manually
 with the version input empty.
 
+After a native release, the workflow checks the English and Korean public server SDK
+guides against the published tag. If a guide still links to an earlier version,
+update and deploy the docs site, then rerun the failed guide check.
+
 ### Java and Kotlin on Maven Central
 
 The Central coordinate for the organization's `k-otp.dev` domain is
