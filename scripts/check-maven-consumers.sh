@@ -17,7 +17,7 @@ cp -R scripts/fixtures/maven-central/. "$scratch/"
     maven_args+=("-Dsdk.repository=$repo")
     gradle_args+=("-PsdkRepository=$repo")
   fi
-  mvn "${maven_args[@]}" org.apache.maven.plugins:maven-dependency-plugin:3.11.0:build-classpath -Dmdep.outputFile=classpath
+  mvn "${maven_args[@]}" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=classpath
   java --class-path "$(cat classpath)" src/main/java/Consumer.java
   GRADLE_USER_HOME="$scratch/gradle-home" gradle "${gradle_args[@]}" verifySdk
 )
