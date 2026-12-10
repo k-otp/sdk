@@ -1,16 +1,14 @@
 # K-OTP server client for PHP
 
-Configure a Composer artifact repository pointing to the local ZIP directory,
-then require `k-otp/sdk:0.2.0`.
+Install the server client from [Packagist](https://packagist.org/packages/k-otp/sdk).
 
 ```sh
-composer config repositories.kotp artifact ./packages
-composer require k-otp/sdk:0.2.0
+composer require k-otp/sdk
 ```
 
-Place the downloaded release ZIP in `./packages`.
-
 ```php
+require __DIR__ . '/vendor/autoload.php';
+
 use KOtp\KotpClient;
 $client = new KotpClient(getenv('K_OTP_SECRET_KEY'));
 $balance = $client->balance();

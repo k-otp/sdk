@@ -19,7 +19,8 @@ Keep secret keys on your server, and phone numbers and verification codes as str
 
 Native SDKs have independent versions from npm (`0.2.0` requires K-OTP API
 2.0.0 or later, see below). TypeScript shares the version of `@k-otp/sdk`.
-Install the Python SDK with `python -m pip install kotp-sdk` from
+Install the PHP SDK with `composer require k-otp/sdk` from
+[Packagist](https://packagist.org/packages/k-otp/sdk) and the Python SDK with `python -m pip install kotp-sdk` from
 [PyPI](https://pypi.org/project/kotp-sdk/). Go is installed from its version tag.
 You can also download native packages and verify them against `SHA256SUMS` from
 [GitHub Releases](https://github.com/k-otp/sdk/releases/tag/server-sdk-v0.2.0).
