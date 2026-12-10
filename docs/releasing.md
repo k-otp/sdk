@@ -277,3 +277,7 @@ ID in Central Portal before replaying. A replay checks the published bytes first
 
 NuGet, RubyGems and pub.dev require publisher setup. Their release assets are
 available directly from GitHub Releases.
+
+## Production OpenAPI updates
+
+After a successful production API deployment, the deployer dispatches `sync-openapi.yml` with the SHA-256 of the compact JSON snapshot. The SDK reads the specification from the public API, regenerates the types, and opens or updates the dedicated `automation/deployed-openapi` PR. CI and the multi-language suite run on the proposed change. Review and merge it through the normal release process. A matching specification leaves main untouched.
