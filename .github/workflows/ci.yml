@@ -142,7 +142,7 @@ jobs:
   examples:
     name: Examples (typecheck, build, smoke, e2e)
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -171,7 +171,7 @@ jobs:
         run: bun run check:examples
 
       - name: Install Chromium for Playwright
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps --only-shell chromium
 
       - name: UI components end to end (examples, mock API)
         run: bun run e2e:examples
