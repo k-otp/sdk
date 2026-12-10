@@ -1,0 +1,14 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId><artifactId>consumer</artifactId><version>1</version>
+  <dependencies>
+    <dependency><groupId>dev.k-otp</groupId><artifactId>kotp-sdk</artifactId><version>${sdk.version}</version></dependency>
+  </dependencies>
+  <profiles>
+    <profile>
+      <id>staged-sdk</id>
+      <activation><property><name>sdk.repository</name></property></activation>
+      <repositories><repository><id>staged-sdk</id><url>${sdk.repository}</url></repository></repositories>
+    </profile>
+  </profiles>
+</project>

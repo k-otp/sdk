@@ -238,8 +238,38 @@ A replay verifies the existing tag and installs it from public Packagist.
 To reconcile all missing tags, run the PHP distribution workflow manually
 with the version input empty.
 
-NuGet, Maven Central, RubyGems and pub.dev need publisher
-accounts/namespace ownership configured before registry upload. GitHub release
-assets are installable meanwhile; language guides use this route. Maven assets
-include the real POM, sources and Javadoc; signing and Central credentials are
-configured with the publisher account.
+### Java and Kotlin on Maven Central
+
+The Central coordinate for the organization's `k-otp.dev` domain is
+`dev.k-otp:kotp-sdk`. Both languages import `dev.kotp.sdk.KotpClient`.
+The downloadable 0.2.1 release uses the historical `dev.kotp` Maven group.
+The Central workflow changes only the group of the published POM and signs
+the same main, sources and Javadoc JARs as the verified release.
+
+1. In Central Portal, verify `dev.k-otp` using the TXT value issued for
+   `k-otp.dev`, and grant the publishing identity access in the organization.
+   [Sonatype namespace registration](https://central.sonatype.org/register/namespace/)
+2. Configure the `maven-central` GitHub environment for the main branch.
+   Store the Portal token's username and password as `CENTRAL_USERNAME` and
+   `CENTRAL_PASSWORD`. Store the ASCII-armored signing key and its passphrase
+   as `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE`. Publish the public
+   key to a [Central-supported keyserver](https://central.sonatype.org/publish/requirements/gpg/).
+3. Run the staging workflow for an existing native SDK tag. It verifies the
+   GitHub release index and all JVM files, then builds fresh Maven and Gradle
+   consumers. The default run only stages the artifacts.
+4. After reviewing the coordinate and staging result, dispatch the publisher
+   from main. It signs the bundle, waits for Central validation and publication,
+   compares the public bytes, and verifies both consumers using Maven Central.
+
+```sh
+gh workflow run publish-maven.yml --ref main -f tag=server-sdk-v0.2.1
+gh workflow run publish-maven.yml --ref main -f tag=server-sdk-v0.2.1 -f publish=true
+```
+
+For automatic publication after future native releases, set the SDK repository
+variable `MAVEN_CENTRAL_PUBLISHING` to `true` after completing the first
+successful public install check. If a submission times out, inspect the deployment
+ID in Central Portal before replaying. A replay checks the published bytes first.
+
+NuGet, RubyGems and pub.dev require publisher setup. Their release assets are
+available directly from GitHub Releases.

@@ -21,6 +21,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
+    outputs:
+      tag: ${{ steps.php.outputs.tag }}
     permissions:
       contents: write
       actions: write
@@ -49,12 +51,37 @@ jobs:
         run: |
           bun run scripts/release-sdks.ts publish .cache/sdk-release
       - name: Start PHP distribution and wait for the Composer installation check
+        id: php
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=$(jq -er '.tag' .cache/sdk-release/index.json)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           run_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/dispatch-php.yml/dispatches" \
             -f ref=main -f "inputs[tag]=$tag" -F return_run_details=true --jq .workflow_run_id)
           [[ "$run_id" =~ ^[0-9]+$ ]]
           echo "[PHP distribution](https://github.com/$GITHUB_REPOSITORY/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
+          bash .github/scripts/wait-for-workflow.sh "$GITHUB_REPOSITORY" "$run_id"
+
+  publish-jvm:
+    needs: release
+    if: vars.MAVEN_CENTRAL_PUBLISHING == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the JVM package and verify Maven Central installation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          run_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/publish-maven.yml/dispatches" \
+            -f ref=main -f "inputs[tag]=$TAG" -F 'inputs[publish]=true' -F return_run_details=true --jq .workflow_run_id)
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          echo "[Maven Central distribution](https://github.com/$GITHUB_REPOSITORY/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
           bash .github/scripts/wait-for-workflow.sh "$GITHUB_REPOSITORY" "$run_id"
