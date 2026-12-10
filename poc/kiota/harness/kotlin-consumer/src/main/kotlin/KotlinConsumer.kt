@@ -47,10 +47,25 @@ fun call(client: KOtpApiClient, test: JsonObject): Parsable? {
             client.issue().post(body) { c -> configure(c, test); c.headers.add("Idempotency-Key", key) }
         }
         "verify" -> client.verify().post(model(test.get("request"), VerifyPostRequestBody::createFromDiscriminatorValue)) { c -> configure(c, test) }
-        "status" -> client.status().get { c -> configure(c, test); c.queryParameters.issueId = query.get("issueId").asString }
-        "issues" -> client.issues().get { c -> configure(c, test); c.queryParameters.limit = query.get("limit").asInt; c.queryParameters.cursor = query.get("cursor")?.asString; c.queryParameters.verificationStatus = GetVerificationStatusQueryParameterType.forValue(query.get("verificationStatus").asString) }
+        "status" -> client.status().get { c ->
+            configure(c, test)
+            val params = requireNotNull(c.queryParameters)
+            params.issueId = query.get("issueId").asString
+        }
+        "issues" -> client.issues().get { c ->
+            configure(c, test)
+            val params = requireNotNull(c.queryParameters)
+            params.limit = query.get("limit").asInt
+            params.cursor = query.get("cursor")?.asString
+            params.verificationStatus = GetVerificationStatusQueryParameterType.forValue(query.get("verificationStatus").asString)
+        }
         "issueDetail" -> client.issues().byIssueId(UUID.fromString(test.get("pathValue").asString)).get { c -> configure(c, test) }
-        "creditLedger" -> client.creditLedger().get { c -> configure(c, test); c.queryParameters.limit = query.get("limit").asInt; c.queryParameters.entryType = GetEntryTypeQueryParameterType.forValue(query.get("entryType").asString) }
+        "creditLedger" -> client.creditLedger().get { c ->
+            configure(c, test)
+            val params = requireNotNull(c.queryParameters)
+            params.limit = query.get("limit").asInt
+            params.entryType = GetEntryTypeQueryParameterType.forValue(query.get("entryType").asString)
+        }
         "balance" -> client.balance().get { c -> configure(c, test) }
         "templates" -> client.templates().get { c -> configure(c, test) }
         "templateDetail" -> client.templates().byTemplateId(test.get("pathValue").asString).get { c -> configure(c, test) }
