@@ -37,6 +37,8 @@ jobs:
     needs: matrix
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      MAVEN_ARGS: "--settings ${{ github.workspace }}/poc/kiota/harness/maven-settings.xml"
     strategy:
       fail-fast: false
       max-parallel: 6
