@@ -1,5 +1,11 @@
 # @k-otp/sdk
 
+## 2.6.1 — 2026-12-10
+
+### Patch changes
+
+- [bb23322](https://github.com/k-otp/sdk/commit/bb23322bc30efde0abf940b93a0b71a58d999e33) Generate the TypeScript Kiota client with Microsoft Kiota 1.39.0. — Thanks @imjlk!
+
 ## 2.6.0 — 2026-12-10
 
 ### Minor changes
