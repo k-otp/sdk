@@ -16,6 +16,7 @@ import {
   consumerSource,
   preparePreviewSdk,
   previewPackages,
+  useJvmCoordinates,
 } from "./preview-package";
 
 const name = process.argv[2];
@@ -355,10 +356,7 @@ try {
     }
     const consumerPom = path.join(consumer, "pom.xml");
     let consumerText = await Bun.file(consumerPom).text();
-    if (preview)
-      consumerText = consumerText
-        .replaceAll("dev.kotp.poc", "dev.kotp")
-        .replaceAll("kiota-sdk", "kotp-sdk");
+    if (preview) consumerText = useJvmCoordinates(consumerText);
     await Bun.write(
       consumerPom,
       consumerText.replace(
