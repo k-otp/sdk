@@ -195,7 +195,20 @@ exact verified module ZIP contents to a separate snapshot commit under
 The release is created as a draft, uploaded completely, and then published.
 An existing published release is never overwritten.
 
-NuGet, Maven Central, PyPI, RubyGems, pub.dev and Packagist need publisher
+### Python on PyPI
+
+Register a GitHub Trusted Publisher for `kotp-sdk` under the PyPI owning
+account. Use owner `k-otp`, repository `sdk`, workflow `publish-pypi.yml`,
+and GitHub environment `pypi`. For the first upload use the account's
+[Pending Publishers page](https://pypi.org/manage/account/publishing/).
+
+Run `gh workflow run publish-pypi.yml --ref main` to publish Python 0.2.0.
+The workflow verifies the original wheel and sdist against the reviewed
+release index and checksums. On a rerun, it uploads only missing distributions
+and checks existing hashes. For the next Python release, update the tag,
+version and reviewed index digest together.
+
+NuGet, Maven Central, RubyGems, pub.dev and Packagist need publisher
 accounts/namespace ownership configured before registry upload. GitHub release
 assets are installable meanwhile; language guides use this route. Maven assets
 include the real POM, sources and Javadoc; signing and Central credentials are
