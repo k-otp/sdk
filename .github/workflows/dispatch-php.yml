@@ -20,7 +20,7 @@ jobs:
   dispatch:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     environment: php-release-dispatch
     permissions:
       contents: read
@@ -63,10 +63,23 @@ jobs:
             -f ref=main -f "inputs[version]=$VERSION" -F 'inputs[verify_packagist]=true' \
             -F return_run_details=true --jq .workflow_run_id)
           [[ "$run_id" =~ ^[0-9]+$ ]]
-          echo "[PHP publication and installation check](https://github.com/k-otp/sdk-php/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
-          # Read the Actions run directly so this token needs no Checks permission.
+          run_url="https://github.com/k-otp/sdk-php/actions/runs/$run_id"
+          echo "Dispatched PHP workflow: $run_url"
+          echo "[PHP publication and installation check]($run_url)" >> "$GITHUB_STEP_SUMMARY"
+          # A dispatched run can return 404 briefly before its status is visible.
+          attempts=0
           while true; do
-            read -r status conclusion < <(gh api "repos/k-otp/sdk-php/actions/runs/$run_id" --jq '[.status, (.conclusion // "pending")] | @tsv')
+            if ! state=$(gh api "repos/k-otp/sdk-php/actions/runs/$run_id" --jq '[.status, (.conclusion // "pending")] | @tsv'); then
+              attempts=$((attempts + 1))
+              if (( attempts >= 6 )); then
+                echo "::error::Could not read the status of $run_url"
+                exit 1
+              fi
+              sleep 10
+              continue
+            fi
+            attempts=0
+            read -r status conclusion <<< "$state"
             if [[ "$status" == completed ]]; then
               echo "PHP workflow $run_id: $conclusion"
               [[ "$conclusion" == success ]]
