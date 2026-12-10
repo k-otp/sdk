@@ -1,5 +1,11 @@
 # @k-otp/sdk
 
+## 2.6.0 — 2026-12-10
+
+### Minor changes
+
+- [6a7e24b](https://github.com/k-otp/sdk/commit/6a7e24b297aabb176beab009ef661230025fd5f6) Type the Kiota client’s `issue` and `verify` responses with the shared `IssueResult` and `VerifyResult` types in ESM and CommonJS. — Thanks @imjlk!
+
 ## 2.5.1 — 2026-12-10
 
 ### Patch changes
