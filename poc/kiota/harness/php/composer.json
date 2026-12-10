@@ -4,7 +4,13 @@
   "version": "0.0.0",
   "type": "library",
   "license": "MIT",
-  "require": { "php": ">=8.2", "microsoft/kiota-bundle": "2.1.0" },
+  "require": { "php": ">=8.2", "microsoft/kiota-bundle": "2.3.1" },
   "autoload": { "psr-4": { "KOtp\\Sdk\\Generated\\": "generated/" } },
-  "config": { "allow-plugins": false, "sort-packages": true }
+  "config": {
+    "allow-plugins": false,
+    "sort-packages": true,
+    "platform": {
+      "php": "8.2.0"
+    }
+  }
 }

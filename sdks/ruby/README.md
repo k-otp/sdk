@@ -3,7 +3,7 @@
 Install the release gem:
 
 ```sh
-gem install --local kotp_sdk-0.2.0.gem
+gem install --local kotp_sdk-0.2.1.gem
 ```
 
 ```ruby
@@ -33,6 +33,4 @@ instead of starting a new operation.
 
 `timeout_ms` defaults to 10000. `base_url` accepts HTTPS or loopback HTTP for
 local tests. Redirect middleware is not installed and requests to another
-origin are rejected. Ruby 3.3 or newer is required. Version 0.2.0 installs a process-wide
-Kiota JSON compatibility hook. Use its pinned runtime versions when sharing a
-process with other Kiota clients.
+origin are rejected. Ruby 3.3 or newer is required. Version 0.2.1 uses the official Kiota JSON parser and writer.

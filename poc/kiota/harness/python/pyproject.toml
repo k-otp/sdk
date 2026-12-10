@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "kotp-kiota-poc"
 version = "0.0.0"
 description = "Unpublished local Kiota consumer fixture"
 requires-python = ">=3.11"
-dependencies = ["microsoft-kiota-bundle==1.14.2"]
+dependencies = ["microsoft-kiota-bundle==1.19.1"]
 
 [tool.setuptools.packages.find]
 where = ["."]

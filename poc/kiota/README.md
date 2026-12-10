@@ -12,7 +12,7 @@ Internal build/CI evidence stays in this PoC directory.
 
 ## Run a target
 
-Run from the repository root with Bun 1.4.2 and the native toolchain installed.
+Run from the repository root with Bun 1.4.5 and the native toolchain installed.
 Use a new `POC_OUTPUT` directory when comparing commits; result collection
 rejects another commit/run/spec/fixture's evidence.
 
@@ -67,7 +67,7 @@ the independent existing SDK regression gate.
 CI runs on `ubuntu-24.04` (actual OS/architecture/runner/tool output is recorded
 in result JSON and logs). The action and CLI are separate pins:
 
-- setup-kiota v0.5.0: `111eb592b2b3b2602ba9e0d979d4a4509cd59bb5`
+- setup-kiota v0.6.1: `e023572cc0d02cfec035b17de6aac6f6bd5d2b9d`
 - Release `v1.39.0`, action input `version: v1.39.0`
 - Required full CLI build: `1.39.0+ba380a30ec1388a4f48111a7dff36a05d821de5e`
 - OpenAPI `3.1.1`; service contract `2.5.0`
@@ -75,14 +75,14 @@ in result JSON and logs). The action and CLI are separate pins:
 
 | Target | Native toolchain | Main Kiota runtime pin |
 | --- | --- | --- |
-| CSharp | .NET SDK 8.0.303 | Bundle 2.0.0 + NuGet lock |
-| Java / Kotlin | Temurin 21.0.8+9, Maven 3.9.9, Kotlin 2.1.20 | Java bundle/serializers 1.9.3; Jakarta annotations 2.1.1 |
-| PHP | PHP 8.4.4, Composer 2.8.6 | Bundle 2.1.0 + Composer lock |
-| Go | Go 1.26.5 | Abstractions 1.11.1, HTTP 1.5.4 + module sums |
-| Python | Python 3.13.2 | Bundle 1.14.2 + exact hash-locked requirements |
-| Ruby | Ruby 3.3.6, Bundler 2.5.22 | Abstractions, Faraday and serializers 0.26.0 + Gemfile lock |
-| Dart | Dart 3.9.4 | Bundle 0.1.1 + Pub lock |
-| TypeScript | Bun 1.4.2, ttsc 0.30.4, TypeScript 7.0.2 | Bundle 1.0.0-preview.106 + Bun lock |
+| CSharp | .NET SDK 8.0.428 | Bundle 2.2.0 + NuGet lock |
+| Java / Kotlin | Temurin 21.0.13.1+2, Maven 3.10.2, Kotlin 2.5.0 | Java bundle/serializers 1.11.1; Jakarta annotations 3.0.0 |
+| PHP | PHP 8.4.28, Composer 2.11.4 | Bundle 2.3.1 + Composer lock |
+| Go | Go 1.27.5 | Abstractions 1.11.1, HTTP 1.5.7 + module sums |
+| Python | Python 3.13.18 | Bundle 1.19.1 + exact hash-locked requirements |
+| Ruby | Ruby 3.3.14, Bundler 4.1.2 | Abstractions, Faraday and serializers 0.27.0 + Gemfile lock |
+| Dart | Dart 3.14.3 | Bundle 0.1.2 + Pub lock |
+| TypeScript | Bun 1.4.5, ttsc 0.39.6, TypeScript 7.0.2 | Bundle 1.0.0-preview.116 + Bun lock |
 
 Optional `MAVEN_BIN`, `GO_BIN`, `RUBY_BIN`, `DART_BIN` select absolute executables
 locally. Other native executables must be on `PATH`. The JVM emits Java 17

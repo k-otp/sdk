@@ -174,7 +174,7 @@ bun run check                                      # full local gate
 ## Native server SDKs
 
 `sdks/packages.json` owns the native coordinates and independent version
-(currently 0.2.0). npm remains one Sampo package; its `/kiota` subpath shares
+(currently 0.2.1). npm remains one Sampo package; its `/kiota` subpath shares
 the existing npm version. Do not publish the raw or fixture-only packages.
 
 1. Change wrappers under `sdks/` and add a Sampo changeset when `/kiota` changes.
@@ -185,12 +185,12 @@ the existing npm version. Do not publish the raw or fixture-only packages.
    (`gh workflow run kiota-poc.yml --ref main`) and wait for it to succeed.
 5. Dispatch `release-sdks.yml` on main with that validation run ID. It rejects
    stale, failed, PR or unrelated workflow evidence, validates all nine installed
-   consumers and artifact hashes, then publishes `server-sdk-v0.2.0` with native
+   consumers and artifact hashes, then publishes `server-sdk-v0.2.1` with native
    packages, checksums and validation records. It never re-builds release assets.
 
 Go needs committed source for module discovery. The release workflow adds the
 exact verified module ZIP contents to a separate snapshot commit under
-`sdks/go` and tags it `sdks/go/v0.2.0`. The main branch keeps generated code in
+`sdks/go` and tags it `sdks/go/v0.2.1`. The main branch keeps generated code in
 `.cache`. Go proxy installation must be verified after publishing the tag.
 The release is created as a draft, uploaded completely, and then published.
 An existing published release is never overwritten.
@@ -202,11 +202,16 @@ account. Use owner `k-otp`, repository `sdk`, workflow `publish-pypi.yml`,
 and GitHub environment `pypi`. For the first upload use the account's
 [Pending Publishers page](https://pypi.org/manage/account/publishing/).
 
-Run `gh workflow run publish-pypi.yml --ref main` to publish Python 0.2.0.
-The workflow verifies the original wheel and sdist against the reviewed
-release index and checksums. On a rerun, it uploads only missing distributions
-and checks existing hashes. For the next Python release, update the tag,
-version and reviewed index digest together.
+For each Python release, verify the published native release index, then pass
+its tag and SHA-256 to the PyPI workflow:
+
+```sh
+gh workflow run publish-pypi.yml --ref main -f tag=server-sdk-v0.2.1 -f index_sha256="$INDEX_SHA256"
+```
+
+The workflow checks both distribution filenames and their hashes. On a rerun
+it compares existing PyPI files and uploads only missing files. The original
+0.2.0 release retains its pinned index digest.
 
 ### PHP on Packagist
 
@@ -225,7 +230,7 @@ permission. The destination workflow uses its own token to publish the tag.
 To retry the handoff for an existing release:
 
 ```sh
-gh workflow run dispatch-php.yml --repo k-otp/sdk --ref main -f tag=server-sdk-v0.2.0
+gh workflow run dispatch-php.yml --repo k-otp/sdk --ref main -f tag=server-sdk-v0.2.1
 ```
 
 A replay verifies the existing tag and installs it from public Packagist.

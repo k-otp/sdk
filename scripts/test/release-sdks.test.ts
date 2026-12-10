@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import catalog from "../../sdks/packages.json";
 import { releaseAssetName, validateReleaseRun } from "../release-sdks";
 
 test("SDK publishing rejects failed, PR, stale and unrelated workflow evidence", () => {
@@ -25,8 +26,11 @@ test("SDK publishing rejects failed, PR, stale and unrelated workflow evidence",
 });
 test("release assets use safe public names and skip Go proxy metadata", () => {
   expect(
-    releaseAssetName("Go", "github.com/k-otp/sdk/sdks/go/@v/v0.2.0.zip"),
-  ).toBe("kotp-sdk-go-0.2.0.zip");
-  expect(releaseAssetName("Go", "v0.2.0.mod")).toBeNull();
+    releaseAssetName(
+      "Go",
+      `github.com/k-otp/sdk/sdks/go/@v/v${catalog.version}.zip`,
+    ),
+  ).toBe(`kotp-sdk-go-${catalog.version}.zip`);
+  expect(releaseAssetName("Go", `v${catalog.version}.mod`)).toBeNull();
   expect(() => releaseAssetName("Python", "../secret.whl")).toThrow();
 });

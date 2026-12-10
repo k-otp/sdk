@@ -92,7 +92,7 @@
 
 /* Tokens: dark, forced. */
 :where([data-k-otp-theme="dark"])
-:where([data-k-otp="root"], [data-k-otp="code-input"]),
+  :where([data-k-otp="root"], [data-k-otp="code-input"]),
 :where([data-k-otp="root"], [data-k-otp="code-input"]):where(
   [data-k-otp-theme="dark"]
 ) {
@@ -389,7 +389,7 @@
 
 /* Once a code was sent, "resend" is the secondary action. */
 :where([data-k-otp="root"])[data-issued]:not([data-state="failed"])
-:where([data-k-otp="send-button"]) {
+  :where([data-k-otp="send-button"]) {
   border-color: var(--_k-otp-border);
   background: transparent;
   color: var(--_k-otp-text);
