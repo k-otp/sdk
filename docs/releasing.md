@@ -210,25 +210,27 @@ version and reviewed index digest together.
 
 ### PHP on Packagist
 
-For each stable native release starting with 0.2.0, the
+Publishing a `server-sdk-vX.Y.Z` release starts the
 [PHP distribution workflow](https://github.com/k-otp/sdk-php/actions/workflows/sync-release.yml)
-checks for new upstream releases every six hours. It checks the archive against
-the release index, SHA256SUMS and PHP validation report, copies the generated
-client and wrapper, and pushes the distribution commit and version tag together.
-Composer reads the version from the tag and installs dependencies from its manifest.
+after its assets are public. The release workflow passes the tag to the PHP
+repository and waits for its Composer installation check. The PHP workflow
+checks the archive against the release index, SHA256SUMS and PHP validation
+report, then publishes the distribution commit and Composer tag together.
 
-To publish immediately or repeat a registry check, replace the version below with
-the native release version:
+The `php-release-dispatch` environment on `main` holds
+`PHP_DISPATCH_CLIENT_ID` (variable) and `PHP_DISPATCH_PRIVATE_KEY` (secret).
+The release GitHub App is installed on `k-otp/sdk-php` with Actions write
+permission. The destination workflow uses its own token to publish the tag.
+
+To retry the handoff for an existing release:
 
 ```sh
-gh workflow run sync-release.yml --repo k-otp/sdk-php --ref main -f version=0.2.0
+gh workflow run dispatch-php.yml --repo k-otp/sdk --ref main -f tag=server-sdk-v0.2.0
 ```
 
-An existing tag is verified on a manual rerun. The installation check uses a new
-Composer project, reads the package from public Packagist and checks the installed
-commit against the tag. If GitHub disables scheduled workflows after 60 days of
-repository inactivity, re-enable the schedule or dispatch the workflow manually.
-See [GitHub's schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+A replay verifies the existing tag and installs it from public Packagist.
+To reconcile all missing tags, run the PHP distribution workflow manually
+with the version input empty.
 
 NuGet, Maven Central, RubyGems and pub.dev need publisher
 accounts/namespace ownership configured before registry upload. GitHub release

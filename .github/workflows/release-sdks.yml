@@ -21,6 +21,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     permissions:
       contents: write
       actions: read
@@ -44,6 +46,17 @@ jobs:
           SDK_RUN_ID: ${{ inputs.sdk_run_id }}
         run: bun run scripts/release-sdks.ts collect .cache/sdk-release .cache/kiota-poc/release-evidence "$SDK_RUN_ID"
       - name: Upload the exact verified assets and publish the release
+        id: publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bun run scripts/release-sdks.ts publish .cache/sdk-release
+        run: |
+          bun run scripts/release-sdks.ts publish .cache/sdk-release
+          jq -r '"tag=" + .tag' .cache/sdk-release/index.json >> "$GITHUB_OUTPUT"
+
+  php:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dispatch-php.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
