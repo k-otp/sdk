@@ -1,12 +1,6 @@
 name: Dispatch PHP SDK release
 
 on:
-  workflow_call:
-    inputs:
-      tag:
-        description: Published native SDK release tag
-        required: true
-        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -25,6 +19,9 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check the published native release
         id: release
         shell: bash
@@ -66,24 +63,4 @@ jobs:
           run_url="https://github.com/k-otp/sdk-php/actions/runs/$run_id"
           echo "Dispatched PHP workflow: $run_url"
           echo "[PHP publication and installation check]($run_url)" >> "$GITHUB_STEP_SUMMARY"
-          # A dispatched run can return 404 briefly before its status is visible.
-          attempts=0
-          while true; do
-            if ! state=$(gh api "repos/k-otp/sdk-php/actions/runs/$run_id" --jq '[.status, (.conclusion // "pending")] | @tsv'); then
-              attempts=$((attempts + 1))
-              if (( attempts >= 6 )); then
-                echo "::error::Could not read the status of $run_url"
-                exit 1
-              fi
-              sleep 10
-              continue
-            fi
-            attempts=0
-            read -r status conclusion <<< "$state"
-            if [[ "$status" == completed ]]; then
-              echo "PHP workflow $run_id: $conclusion"
-              [[ "$conclusion" == success ]]
-              break
-            fi
-            sleep 10
-          done
+          bash .github/scripts/wait-for-workflow.sh k-otp/sdk-php "$run_id"

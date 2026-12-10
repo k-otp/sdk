@@ -20,12 +20,10 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    outputs:
-      tag: ${{ steps.publish.outputs.tag }}
+    timeout-minutes: 55
     permissions:
       contents: write
-      actions: read
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,17 +44,17 @@ jobs:
           SDK_RUN_ID: ${{ inputs.sdk_run_id }}
         run: bun run scripts/release-sdks.ts collect .cache/sdk-release .cache/kiota-poc/release-evidence "$SDK_RUN_ID"
       - name: Upload the exact verified assets and publish the release
-        id: publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           bun run scripts/release-sdks.ts publish .cache/sdk-release
-          jq -r '"tag=" + .tag' .cache/sdk-release/index.json >> "$GITHUB_OUTPUT"
-
-  php:
-    needs: release
-    permissions:
-      contents: read
-    uses: ./.github/workflows/dispatch-php.yml
-    with:
-      tag: ${{ needs.release.outputs.tag }}
+      - name: Start PHP distribution and wait for the Composer installation check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(jq -er '.tag' .cache/sdk-release/index.json)
+          run_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/dispatch-php.yml/dispatches" \
+            -f ref=main -f "inputs[tag]=$tag" -F return_run_details=true --jq .workflow_run_id)
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          echo "[PHP distribution](https://github.com/$GITHUB_REPOSITORY/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
+          bash .github/scripts/wait-for-workflow.sh "$GITHUB_REPOSITORY" "$run_id"
