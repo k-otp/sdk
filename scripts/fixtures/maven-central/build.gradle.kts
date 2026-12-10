@@ -5,6 +5,7 @@ repositories {
             forRepository { maven { url = uri(staged) } }
             filter { includeModule("dev.k-otp", "kotp-sdk") }
         }
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
     }
     mavenCentral()
 }
