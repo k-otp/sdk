@@ -9,21 +9,21 @@ Keep secret keys on your server, and phone numbers and verification codes as str
 | --- | --- | --- | --- |
 | C# | `KOtp.Sdk` | [.NET](dotnet/README.md) | .NET 8 |
 | Java | `dev.kotp:kotp-sdk` | [Java](java/README.md) | JDK 21 |
-| Kotlin/JVM | same Java JAR | [Kotlin/JVM](kotlin/README.md) | Kotlin 2.1.20 / JDK 21 |
+| Kotlin/JVM | same Java JAR | [Kotlin/JVM](kotlin/README.md) | Kotlin 2.5.0 / JDK 21 |
 | PHP | `k-otp/sdk` | [PHP](php/README.md) | PHP 8.4 |
-| Go | `github.com/k-otp/sdk/sdks/go` | [Go](go/README.md) | Go 1.26 |
+| Go | `github.com/k-otp/sdk/sdks/go` | [Go](go/README.md) | Go 1.27 |
 | Python | `kotp-sdk` | [Python](python/README.md) | Python 3.13 |
 | Ruby | `kotp_sdk` | [Ruby](ruby/README.md) | Ruby 3.3 |
-| Dart | `kotp_sdk` | [Dart](dart/README.md) | Dart 3.9, server IO |
-| TypeScript | `@k-otp/sdk/kiota` | [TypeScript](typescript/README.md) | Node 20.19 / 22 / 24 |
+| Dart | `kotp_sdk` | [Dart](dart/README.md) | Dart 3.14, server IO |
+| TypeScript | `@k-otp/sdk/kiota` | [TypeScript](typescript/README.md) | Node 20.19 / 22 / 24 / 26 |
 
-Native SDKs have independent versions from npm (`0.2.0` requires K-OTP API
+Native SDKs have independent versions from npm (`0.2.1` requires K-OTP API
 2.0.0 or later, see below). TypeScript shares the version of `@k-otp/sdk`.
 Install the PHP SDK with `composer require k-otp/sdk` from
 [Packagist](https://packagist.org/packages/k-otp/sdk) and the Python SDK with `python -m pip install kotp-sdk` from
 [PyPI](https://pypi.org/project/kotp-sdk/). Go is installed from its version tag.
 You can also download native packages and verify them against `SHA256SUMS` from
-[GitHub Releases](https://github.com/k-otp/sdk/releases/tag/server-sdk-v0.2.0).
+[GitHub Releases](https://github.com/k-otp/sdk/releases/tag/server-sdk-v0.2.1).
 
 Responses are native JSON values. Issue requires a trimmed, nonempty ASCII
 `idempotencyKey` of at most 128 characters; the same value is sent in header
@@ -43,7 +43,7 @@ uses the Java API; Android and Kotlin Multiplatform are not covered by this rele
 
 ## Migrating from 0.1.x
 
-Version `0.2.0` requires K-OTP API 2.0.0 or later:
+Version `0.2.1` requires K-OTP API 2.0.0 or later:
 
 - `channel` accepts only `"alimtalk"` (also the default). Leave it out; an
   explicit `"sms"` is rejected with a 400 whose `data.code` is

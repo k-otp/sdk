@@ -47,4 +47,4 @@ The default request timeout is 10 seconds. Set `timeoutMs` in the constructor.
 An HTTPS `baseUrl` may be supplied; loopback HTTP is supported for local tests.
 Redirects and requests to another origin are rejected before credentials leave
 the configured origin. A supplied `fetch` implementation must honor the signal
-and redirect settings. Supported runtimes: Node 20.19, 22 and 24.
+and redirect settings. Supported runtimes: Node 20.19, 22, 24 and 26.

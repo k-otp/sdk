@@ -1,7 +1,7 @@
 # K-OTP server client for Go
 
 ```sh
-go get github.com/k-otp/sdk/sdks/go@v0.2.0
+go get github.com/k-otp/sdk/sdks/go@v0.2.1
 ```
 
 ```go
@@ -34,4 +34,4 @@ Reconcile it with the original key rather than starting a new operation.
 Every call accepts a context. `Options.Timeout` defaults to 10 seconds.
 `Options.BaseURL` accepts HTTPS or loopback HTTP for local tests. Redirects and
 requests to another origin are rejected. A supplied transport must honor the
-request context. Supported runtime: Go 1.26.
+request context. Supported runtime: Go 1.27.

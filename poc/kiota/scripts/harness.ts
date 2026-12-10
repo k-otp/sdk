@@ -724,9 +724,9 @@ try {
         type: "module",
         dependencies: { "@k-otp/sdk": `file:${archive}` },
         devDependencies: {
-          ttsc: "0.30.4",
+          ttsc: "0.39.6",
           typescript: "7.0.2",
-          "@types/bun": "1.4.2",
+          "@types/bun": "1.4.5",
         },
       });
       await cp(
@@ -851,9 +851,9 @@ try {
         type: "module",
         dependencies: { "kotp-kiota-poc-typescript": `file:${archive}` },
         devDependencies: {
-          ttsc: "0.30.4",
+          ttsc: "0.39.6",
           typescript: "7.0.2",
-          "@types/bun": "1.4.2",
+          "@types/bun": "1.4.5",
         },
       });
       const runner = (
@@ -1140,7 +1140,7 @@ try {
     ]);
     await Bun.write(
       path.join(consumer, "pubspec.yaml"),
-      `name: kotp_dart_consumer\npublish_to: none\nenvironment:\n  sdk: '>=3.9.0 <4.0.0'\ndependencies:\n  ${preview ? "kotp_sdk" : "kotp_kiota_poc"}:\n    path: installed-sdk\n  microsoft_kiota_bundle: 0.1.1\n`,
+      `name: kotp_dart_consumer\npublish_to: none\nenvironment:\n  sdk: '>=3.9.0 <4.0.0'\ndependencies:\n  ${preview ? "kotp_sdk" : "kotp_kiota_poc"}:\n    path: installed-sdk\n  microsoft_kiota_bundle: 0.1.2\n`,
     );
     let dartSource = (
       await Bun.file(consumerSource("dart", "runner.dart")).text()

@@ -2,6 +2,16 @@ name: Publish Python SDK to PyPI
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Published native SDK release tag
+        default: server-sdk-v0.2.0
+        type: string
+        required: true
+      index_sha256:
+        description: Reviewed SHA-256 of index.json (stored for 0.2.0)
+        type: string
+        required: false
 
 permissions: {}
 
@@ -18,19 +28,27 @@ jobs:
     outputs:
       upload: ${{ steps.stage.outputs.upload }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Download the Python release and its verification records
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
         run: |
-          gh release download server-sdk-v0.2.0 --repo "$GITHUB_REPOSITORY" --dir release \
-            -p index.json -p SHA256SUMS -p kotp_sdk-0.2.0-py3-none-any.whl -p kotp_sdk-0.2.0.tar.gz
+          number='(0|[1-9][0-9]*)'
+          [[ "$TAG" =~ ^server-sdk-v${number}\.${number}\.${number}$ ]]
+          version="${TAG#server-sdk-v}"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq -e '.draft == false and .prerelease == false'
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release \
+            -p index.json -p SHA256SUMS -p "kotp_sdk-$version-py3-none-any.whl" -p "kotp_sdk-$version.tar.gz"
       - name: Check release hashes and existing PyPI distributions
         id: stage
+        env:
+          TAG: ${{ inputs.tag }}
+          INDEX_SHA256: ${{ inputs.index_sha256 }}
         run: |
-          python3 scripts/prepare-pypi-release.py release dist
+          python3 scripts/prepare-pypi-release.py release dist "$TAG" "$INDEX_SHA256"
           if compgen -G 'dist/*' >/dev/null; then echo 'upload=true' >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.stage.outputs.upload == 'true'
@@ -47,7 +65,7 @@ jobs:
       id-token: write
     environment:
       name: pypi
-      url: https://pypi.org/project/kotp-sdk/0.2.0/
+      url: https://pypi.org/project/kotp-sdk/
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

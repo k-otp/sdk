@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BUN_VERSION: "1.4.2"
+  BUN_VERSION: "1.4.5"
   NODE_VERSION: "24"
 
 jobs:
@@ -36,12 +36,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Setup Node (npm OIDC)
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: "https://registry.npmjs.org"
@@ -52,7 +52,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
 
       - name: Setup pinned Kiota
-        uses: microsoft/setup-kiota@111eb592b2b3b2602ba9e0d979d4a4509cd59bb5 # v0.5.0
+        uses: microsoft/setup-kiota@e023572cc0d02cfec035b17de6aac6f6bd5d2b9d # v0.6.1
         with:
           version: v1.39.0
 
@@ -92,7 +92,7 @@ jobs:
       - name: Run Sampo (release PR)
         if: ${{ steps.changesets.outputs.has_changesets == 'true' && steps.publish_check.outputs.should_publish != 'true' }}
         id: sampo
-        uses: bruits/sampo/crates/sampo-github-action@d3f4020892ba2a8fd56298e417053bb86736fa88 # cargo-sampo-github-action-v0.19.0
+        uses: bruits/sampo/crates/sampo-github-action@398deb5d896322a8aff40cbf2af6bd4fe17c243e # cargo-sampo-github-action-v0.23.1
         with:
           command: auto
           create-github-release: false

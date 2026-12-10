@@ -5,9 +5,9 @@
   "description": "Official JavaScript/TypeScript SDK (@k-otp/sdk) for the K-OTP Korean OTP API",
   "license": "MIT",
   "type": "module",
-  "packageManager": "bun@1.4.2",
+  "packageManager": "bun@1.4.5",
   "engines": {
-    "bun": ">=1.4.2",
+    "bun": ">=1.4.5",
     "node": ">=22.18"
   },
   "workspaces": {
@@ -17,26 +17,26 @@
       "examples/*"
     ],
     "catalog": {
-      "@biomejs/biome": "2.5.14",
-      "@happy-dom/global-registrator": "^20.14.5",
-      "@orpc/client": "^1.15.4",
-      "@orpc/contract": "^1.15.4",
-      "@orpc/openapi-client": "^1.15.4",
+      "@biomejs/biome": "2.6.10",
+      "@happy-dom/global-registrator": "^21.0.4",
+      "@orpc/client": "^1.17.3",
+      "@orpc/contract": "^1.17.3",
+      "@orpc/openapi-client": "^1.17.3",
       "@testing-library/dom": "^10.4.2",
       "@testing-library/react": "^16.3.3",
-      "@ttsc/lint": "^0.30.4",
-      "@types/bun": "^1.4.2",
-      "@types/node": "^26.6.3",
-      "@types/react": "^19.3.0",
+      "@ttsc/lint": "^0.39.6",
+      "@types/bun": "^1.4.5",
+      "@types/node": "^26.6.12",
+      "@types/react": "^19.3.3",
       "@types/react-dom": "^19.3.0",
-      "playwright": "^1.63.0",
-      "react": "^19.3.0",
-      "react-dom": "^19.3.0",
-      "svelte": "^5.57.1",
-      "tsdown": "^0.23.0",
-      "ttsc": "^0.30.4",
+      "playwright": "^1.65.2",
+      "react": "^19.3.1",
+      "react-dom": "^19.3.1",
+      "svelte": "^5.60.2",
+      "tsdown": "^0.23.10",
+      "ttsc": "^0.39.6",
       "typescript": "^7.0.2",
-      "vue": "^3.5.43"
+      "vue": "^3.5.47"
     }
   },
   "scripts": {
@@ -72,6 +72,6 @@
     "ttsc": "catalog:",
     "typescript": "catalog:",
     "vue": "catalog:",
-    "workerd": "1.20261112.1"
+    "workerd": "1.20261208.1"
   }
 }

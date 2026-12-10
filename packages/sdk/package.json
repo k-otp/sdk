@@ -286,13 +286,13 @@
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi-client": "catalog:",
-    "@microsoft/kiota-abstractions": "1.0.0-preview.109",
-    "@microsoft/kiota-bundle": "1.0.0-preview.106",
-    "@microsoft/kiota-http-fetchlibrary": "1.0.0-preview.109",
-    "@microsoft/kiota-serialization-json": "1.0.0-preview.109",
-    "@microsoft/kiota-serialization-form": "1.0.0-preview.109",
-    "@microsoft/kiota-serialization-multipart": "1.0.0-preview.109",
-    "@microsoft/kiota-serialization-text": "1.0.0-preview.109"
+    "@microsoft/kiota-abstractions": "1.0.0-preview.116",
+    "@microsoft/kiota-bundle": "1.0.0-preview.116",
+    "@microsoft/kiota-http-fetchlibrary": "1.0.0-preview.116",
+    "@microsoft/kiota-serialization-json": "1.0.0-preview.116",
+    "@microsoft/kiota-serialization-form": "1.0.0-preview.116",
+    "@microsoft/kiota-serialization-multipart": "1.0.0-preview.116",
+    "@microsoft/kiota-serialization-text": "1.0.0-preview.116"
   },
   "peerDependencies": {
     "react": ">=18",

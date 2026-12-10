@@ -109,7 +109,7 @@ Public, MIT-licensed SDK for the K-OTP Korean OTP API (`https://api.k-otp.dev/v1
 
 ## Toolchain
 
-- Bun 1.4.2 is the package manager, script runner and test runner
+- Bun 1.4.5 is the package manager, script runner and test runner
   (`bun install`, `bun run`, `bun test`, `bunx`; never npm/pnpm/yarn for
   installs).
 - TypeScript 7 checked with `ttsc` (+ `@ttsc/lint`, config `lint.config.ts`).
