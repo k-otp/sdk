@@ -1,0 +1,17 @@
+import type { IssueResult as CoreIssue, VerifyResult as CoreVerify } from "@k-otp/sdk";
+import type { IssueResult, KotpClient, VerifyResult } from "@k-otp/sdk/kiota";
+
+declare const client: KotpClient;
+const issued: Promise<IssueResult> = client.issue({ idempotencyKey: "test" });
+const verified: Promise<VerifyResult> = client.verify({ code: "000000" });
+async function consume() {
+  const issue: CoreIssue = await issued;
+  const result: CoreVerify = await verified;
+  const inferred = await client.verify({ issueId: issue.issueId, code: "000000" });
+  const reason: CoreVerify["reasonCode"] = inferred.reasonCode;
+  // @ts-expect-error An expiry is an RFC 3339 string.
+  const date: Date = (await client.issue({})).expiresAt;
+  // @ts-expect-error Verification is a boolean.
+  const text: string = inferred.verified;
+  return { result, reason, date, text };
+}

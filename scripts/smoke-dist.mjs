@@ -21,24 +21,54 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // resolves from here like it would from an app's node_modules.
 const require = createRequire(import.meta.url);
 
+const issueOutput = {
+  issueId: "i_1",
+  expiresAt: "2026-01-01T00:03:00Z",
+  attemptsRemaining: 5,
+  queuedAt: "2026-01-01T00:00:00Z",
+};
 for (const sdk of [
   await import("@k-otp/sdk/kiota"),
   require("@k-otp/sdk/kiota"),
 ]) {
   let calls = 0;
+  let body = { orgId: "o_fake", balance: 100 };
   const client = new sdk.KotpClient({
     apiKey: "sk_smoke_fake",
     fetch: async () => {
       calls++;
-      return new Response('{"orgId":"o_fake","balance":100}', {
-        headers: { "content-type": "application/json" },
-      });
+      return Response.json(body);
     },
   });
   await assert.rejects(client.issue({ idempotencyKey: "" }), TypeError);
   assert.equal(calls, 0, "Kiota rejects invalid idempotency before HTTP");
   assert.equal((await client.balance()).balance, 100);
-  assert.equal(calls, 1);
+  body = { ...issueOutput, mode: "test" };
+  assert.deepEqual(await client.issue({ idempotencyKey: "smoke" }), body);
+  const verify = { issueId: issueOutput.issueId, code: "000000" };
+  body = {
+    issueId: verify.issueId,
+    expiresAt: issueOutput.expiresAt,
+    attemptsRemaining: 0,
+    verified: false,
+    reasonCode: "MAX_ATTEMPTS",
+    mode: "test",
+  };
+  assert.deepEqual(await client.verify(verify), body);
+  body = {
+    issueId: verify.issueId,
+    expiresAt: issueOutput.expiresAt,
+    attemptsRemaining: 4,
+    verified: true,
+    verifiedAt: "2026-01-01T00:01:00Z",
+  };
+  assert.deepEqual(await client.verify(verify), body);
+  body = { issueId: verify.issueId };
+  await assert.rejects(
+    client.issue({ idempotencyKey: "smoke" }),
+    /Invalid K-OTP issue response/,
+  );
+  await assert.rejects(client.verify(verify), /Invalid K-OTP verify response/);
 }
 const kiotaStub = spawnSync(
   process.execPath,
@@ -55,12 +85,6 @@ console.log(
   "ok - kiota: Node ESM/CJS requests, idempotency before HTTP, browser guard",
 );
 
-const issueOutput = {
-  issueId: "i_1",
-  expiresAt: "2026-01-01T00:03:00Z",
-  attemptsRemaining: 5,
-  queuedAt: "2026-01-01T00:00:00Z",
-};
 const fetch = async (input, init) => {
   // Normalize like a real fetch would, whatever the calling convention.
   const request = new Request(input, init);

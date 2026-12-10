@@ -19,6 +19,9 @@ const shared = {
  */
 const entries = {
   core: "src/core/index.ts",
+  // Emit the Kiota declarations in the same graph as core. build-kiota.ts
+  // supplies the generated implementation for this entry in both formats.
+  kiota: "src/kiota/index.ts",
   headless: "src/headless/index.ts",
   contract: "src/core/contract.ts",
   testing: "src/testing/index.ts",

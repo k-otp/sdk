@@ -24,7 +24,14 @@
  *
  * Run `bun run build` first.
  */
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { bareImports } from "./package-imports";
@@ -156,7 +163,8 @@ const run = async (cmd: string[], cwd: string): Promise<string> => {
     new Response(child.stderr).text(),
     child.exited,
   ]);
-  if (code !== 0) throw new Error(`${cmd.join(" ")} failed:\n${stderr}`);
+  if (code !== 0)
+    throw new Error(`${cmd.join(" ")} failed:\n${stdout}${stderr}`);
   return stdout;
 };
 
@@ -362,6 +370,39 @@ const checkPackage = async (dir: string): Promise<void> => {
       }
     }
   }
+
+  // Resolve both NodeNext declaration formats from the unpacked public package.
+  const scope = path.join(dest, "node_modules/@k-otp");
+  await mkdir(scope, { recursive: true });
+  await symlink(unpacked, path.join(scope, "sdk"), "dir");
+  await symlink(
+    path.join(root, "node_modules/typescript"),
+    path.join(dest, "node_modules/typescript"),
+    "dir",
+  );
+  const consumer = await Bun.file(
+    path.join(root, "scripts/fixtures/kiota/consumer.ts.txt"),
+  ).text();
+  for (const extension of ["mts", "cts"])
+    await Bun.write(path.join(dest, `consumer.${extension}`), consumer);
+  await Bun.write(
+    path.join(dest, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        module: "NodeNext",
+        target: "ES2022",
+        strict: true,
+        skipLibCheck: true,
+        noEmit: true,
+        types: [],
+      },
+      files: ["consumer.mts", "consumer.cts"],
+    }),
+  );
+  await run(
+    [path.join(root, "node_modules/.bin/ttsc"), "-p", "tsconfig.json"],
+    dest,
+  );
 
   const packed = await Bun.file(tarball).arrayBuffer();
   console.log(

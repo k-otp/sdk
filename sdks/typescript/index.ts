@@ -10,6 +10,7 @@ import {
   HttpClient,
 } from "@microsoft/kiota-http-fetchlibrary";
 import { JsonSerializationWriter } from "@microsoft/kiota-serialization-json";
+import type { IssueOtpOutput, VerifyOtpOutput } from "../contract";
 import { serializeBalanceGetResponse } from "../generated/balance";
 import { serializeCreditLedgerGetResponse } from "../generated/creditLedger";
 import {
@@ -25,6 +26,7 @@ import { serializeWithTemplateGetResponse } from "../generated/templates/item";
 import {
   createVerifyPostRequestBodyFromDiscriminatorValue,
   serializeVerifyPostResponse,
+  VerifyPostResponse_reasonCodeObject,
 } from "../generated/verify";
 import { jsonValue, KotpJsonParseNodeFactory, model } from "./compatibility";
 
@@ -117,6 +119,36 @@ const serializers: Record<string, Serializer> = {
   templateDetail: serializeWithTemplateGetResponse,
 };
 
+// Kiota models make even required JSON fields nullable. Check the JSON view
+// before exposing the public API's required fields to a typed caller.
+function otpResult(operation: "issue", value: unknown): IssueOtpOutput;
+function otpResult(operation: "verify", value: unknown): VerifyOtpOutput;
+function otpResult(operation: "issue" | "verify", value: unknown) {
+  if (value === null || typeof value !== "object")
+    throw new TypeError(`Invalid K-OTP ${operation} response`);
+  const result = value as Record<string, unknown>;
+  const hasBaseFields =
+    typeof result.issueId === "string" &&
+    typeof result.expiresAt === "string" &&
+    typeof result.attemptsRemaining === "number" &&
+    (result.mode === undefined ||
+      result.mode === "live" ||
+      result.mode === "test");
+  const hasOperationFields =
+    operation === "issue"
+      ? typeof result.queuedAt === "string"
+      : typeof result.verified === "boolean" &&
+        (result.verifiedAt === undefined ||
+          typeof result.verifiedAt === "string") &&
+        (result.reasonCode === undefined ||
+          Object.values(VerifyPostResponse_reasonCodeObject).some(
+            (code) => code === result.reasonCode,
+          ));
+  if (!hasBaseFields || !hasOperationFields)
+    throw new TypeError(`Invalid K-OTP ${operation} response`);
+  return result;
+}
+
 export class KotpClient {
   private readonly api: ReturnType<typeof createKOtpApiClient>;
   constructor(options: ClientOptions) {
@@ -182,10 +214,14 @@ export class KotpClient {
     this.api = createKOtpApiClient(adapter);
   }
   issue(input: Record<string, unknown>, options: RequestOptions = {}) {
-    return this.send("issue", input, {}, "", options);
+    return this.send("issue", input, {}, "", options).then((value) =>
+      otpResult("issue", value),
+    );
   }
   verify(input: Record<string, unknown>, options: RequestOptions = {}) {
-    return this.send("verify", input, {}, "", options);
+    return this.send("verify", input, {}, "", options).then((value) =>
+      otpResult("verify", value),
+    );
   }
   status(issueId: string, options: RequestOptions = {}) {
     return this.send("status", {}, { issueId }, "", options);
