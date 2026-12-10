@@ -11,6 +11,12 @@ import { readWallet } from "./wallet.ts";
 // the next one fail like a dropped connection (an ambiguous outcome).
 const issueKeys: string[] = [];
 let failNextIssue = false;
+let loseVerifyResponse = false;
+let rejectConsumed = false;
+let statusFailure = false;
+let statusIssueOverride: string | undefined;
+let verifyCalls = 0;
+const statusIds: string[] = [];
 const apiFetch: typeof fetch = async (input, init) => {
   const request = new Request(input, init);
   if (new URL(request.url).pathname.endsWith("/issue")) {
@@ -20,6 +26,36 @@ const apiFetch: typeof fetch = async (input, init) => {
       failNextIssue = false;
       throw new TypeError("fetch failed");
     }
+  }
+  const url = new URL(request.url);
+  if (url.pathname.endsWith("/verify")) {
+    verifyCalls++;
+    if (rejectConsumed) {
+      const { issueId } = await request.json();
+      return Response.json({
+        issueId,
+        verified: false,
+        reasonCode: "ALREADY_VERIFIED",
+        expiresAt: new Date().toISOString(),
+        attemptsRemaining: 4,
+      });
+    }
+    const response = await mockFetch(request);
+    if (loseVerifyResponse) {
+      loseVerifyResponse = false;
+      throw new TypeError("response lost after verification");
+    }
+    return response;
+  }
+  if (url.pathname.endsWith("/status")) {
+    statusIds.push(url.searchParams.get("issueId") ?? "");
+    if (statusFailure) throw new TypeError("status unavailable");
+    if (statusIssueOverride)
+      return Response.json({
+        issueId: statusIssueOverride,
+        purpose: "signup",
+        verificationStatus: "verified",
+      });
   }
   return mockFetch(request);
 };
@@ -87,7 +123,50 @@ try {
     200,
   );
   assert.notEqual(issueKeys.at(-1), issueKeys[0]);
-  console.log("ok - node-server send/verify (mock, ambiguous retry)");
+  const ownerCookie = cookie;
+  const ownerIssue = `mock-${issueKeys.at(-1)}`;
+  rejectConsumed = true;
+  const consumed = await post("/api/otp/verify", { code: "123456" });
+  assert.equal(consumed.body.verified, false);
+  assert.equal(consumed.body.reasonCode, "ALREADY_VERIFIED");
+  rejectConsumed = false;
+  loseVerifyResponse = true;
+  assert.equal((await post("/api/otp/verify", { code: "123456" })).status, 503);
+  const callsAfterLoss = verifyCalls;
+  cookie = "";
+  assert.equal(
+    (await post("/api/otp/verify", { issueId: ownerIssue, code: "123456" }))
+      .status,
+    409,
+  );
+  assert.equal(statusIds.length, 0);
+  cookie = ownerCookie;
+  statusFailure = true;
+  assert.equal((await post("/api/otp/verify", {})).status, 503);
+  statusFailure = false;
+  statusIssueOverride = "another-issue";
+  assert.equal((await post("/api/otp/verify", {})).status, 409);
+  statusIssueOverride = undefined;
+  assert.equal(
+    (await post("/api/otp/verify", { issueId: "ignored" })).body.verified,
+    true,
+  );
+  assert.equal((await post("/api/otp/verify", {})).body.verified, true);
+  assert.deepEqual(statusIds, [ownerIssue, ownerIssue, ownerIssue]);
+  assert.equal(verifyCalls, callsAfterLoss);
+
+  // A lost response to an incorrect code must leave the challenge pending.
+  await post("/api/otp/send", { phoneNumber: "010-1234-5678" });
+  loseVerifyResponse = true;
+  assert.equal((await post("/api/otp/verify", { code: "000000" })).status, 503);
+  assert.deepEqual(await post("/api/otp/verify", { issueId: ownerIssue }), {
+    status: 409,
+    body: { error: "VERIFICATION_PENDING" },
+  });
+  assert.equal(verifyCalls, callsAfterLoss + 1);
+  console.log(
+    "ok - node-server session-bound send/verify and lost response recovery",
+  );
 
   // The organization wallet (API 1.4.0): shared balance + this app's debits.
   const wallet = await readWallet(

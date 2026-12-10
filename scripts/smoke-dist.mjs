@@ -492,6 +492,14 @@ const importServer = (...conditions) =>
       "--input-type=module",
       "-e",
       `const m = await import("@k-otp/sdk/server");
+      const kiota = await import("@k-otp/sdk/kiota");
+      let kiotaCreated;
+      try {
+        new kiota.KotpClient({ apiKey: "sk_smoke" });
+        kiotaCreated = true;
+      } catch (error) {
+        kiotaCreated = error.message;
+      }
       let created;
       try {
         m.createOtpServerClient({ apiKey: "sk_smoke" });
@@ -499,7 +507,7 @@ const importServer = (...conditions) =>
       } catch (error) {
         created = error.message;
       }
-      console.log(JSON.stringify({ names: Object.keys(m).sort(), created }));`,
+      console.log(JSON.stringify({ names: Object.keys(m).sort(), created, kiotaCreated }));`,
     ],
     { cwd: root, encoding: "utf8" },
   );
@@ -512,7 +520,9 @@ assert.match(stub.created, /resolved with the "browser" export condition/);
 for (const runtime of ["workerd", "worker", "edge-light", "deno"]) {
   const result = importServer(runtime, "browser");
   assert.equal(result.status, 0, `${runtime}: ${result.stderr}`);
-  assert.deepEqual(JSON.parse(result.stdout).created, "created", runtime);
+  const { created, kiotaCreated } = JSON.parse(result.stdout);
+  assert.equal(created, "created", runtime);
+  assert.equal(kiotaCreated, true, runtime);
 }
 console.log(
   "ok - server: throwing browser stub (same exports), real client for workerd/worker/edge-light/deno",

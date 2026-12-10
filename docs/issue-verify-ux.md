@@ -115,16 +115,17 @@ It is not the end user's fault:
 
 - A wrong code is a normal result: `verified: false` with `reasonCode`.
   Each wrong code consumes an attempt; show `attemptsRemaining`.
-- `verify` is safe to retry after an ambiguous error; if the first attempt
-  succeeded you get `reasonCode: "ALREADY_VERIFIED"`, which you can treat as
-  success when the outcome of the first attempt was unknown.
+- After a timeout, offer to check the pending challenge. The backend looks up
+  its own stored `issueId` and purpose for the current session and phone number.
+  An `ALREADY_VERIFIED` result alone cannot authorize access. See
+  [recovering a verification](./errors-and-retries.md#recovering-a-verification).
 - Use `autocomplete="one-time-code"` and `inputmode="numeric"` on the code
   input so mobile keyboards can autofill the code when it arrives by SMS
   (the automatic fallback when AlimTalk cannot be delivered).
 - **Trust:** a browser-direct `verify` only tells the browser that the code
   matched. If your backend grants access based on it, verify on the backend
-  (see [`examples/node-server`](../examples/node-server)) or confirm with
-  `getStatus({ issueId })` and an `sk_` key.
+  (see [`examples/node-server`](../examples/node-server)) or confirm the session-bound challenge with
+  `getStatus({ issueId })` using a secret key with the `otp:status` scope.
 
 ## Framework wiring
 

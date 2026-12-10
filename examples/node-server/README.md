@@ -7,7 +7,7 @@ this server; the **`sk_` secret key never leaves it**.
 | Endpoint | Body | Response |
 | --- | --- | --- |
 | `POST /api/otp/send` | `{ phoneNumber }` | `200 { expiresAt, attemptsRemaining }`, `400`, `429` (+ `Retry-After`), `503` |
-| `POST /api/otp/verify` | `{ code }` | `200 { verified, reasonCode?, attemptsRemaining }`, `409` when nothing was sent |
+| `POST /api/otp/verify` | `{ code }` | `200 { verified, reasonCode?, attemptsRemaining? }`, `409` for a missing, changed or pending challenge |
 
 `GET /` serves a tiny test page. Besides the HTTP endpoints, `bun run wallet`
 (`src/wallet.ts`) reads the credit wallet with the same `sk_` key: since API
@@ -59,5 +59,10 @@ with a `pk_` key and no matching `Origin` gets `403 FORBIDDEN`.
   `error.retryAfterMs`.
 - `verify` returns `verified: false` + `reasonCode` for wrong/expired codes;
   that is a normal result, not an error.
+
+- After a lost verification response, another submit checks the issue saved in
+  this session with `getStatus` (secret key scope `otp:status`). While the
+  result is pending the user can check again or send a new code. A repeated
+  submit after a confirmed success returns the stored result.
 
 See the [issue -> verify UX guide](../../docs/issue-verify-ux.md).

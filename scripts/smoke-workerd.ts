@@ -10,7 +10,8 @@ const build = await Bun.build({
   outdir: work,
   naming: "worker.mjs",
   target: "browser",
-  conditions: ["workerd"],
+  conditions: ["workerd", "browser"],
+  tsconfig: path.join(fixture, "tsconfig.json"),
   external: ["node:*", "cloudflare:*"],
 });
 if (!build.success)
