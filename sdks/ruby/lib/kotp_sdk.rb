@@ -6,7 +6,6 @@ require 'microsoft_kiota_abstractions'
 require 'microsoft_kiota_serialization_json'
 require 'microsoft_kiota_faraday'
 require 'k_otp_api_client'
-require_relative 'kotp_sdk/compatibility'
 
 module KOtp
 class ApiError < StandardError
@@ -53,7 +52,7 @@ class Client
       builder.options.open_timeout = timeout_ms / 1000.0
       builder.adapter Faraday.default_adapter
     end
-    adapter = MicrosoftKiotaFaraday::FaradayRequestAdapter.new(MicrosoftKiotaAbstractions::AnonymousAuthenticationProvider.new,nil,KotpJsonWriterFactory.new,http)
+    adapter = MicrosoftKiotaFaraday::FaradayRequestAdapter.new(MicrosoftKiotaAbstractions::AnonymousAuthenticationProvider.new,nil,nil,http)
     adapter.set_base_url(base.to_s);@api = KOtpSdkGenerated::KOtpApiClient.new(adapter)
   end
   def issue(input, headers: {}, retry503: false) = send_request('issue',input,{},'',headers,retry503)
@@ -89,7 +88,7 @@ class Client
   end
   def serialize(value)
     return nil unless value.respond_to?(:serialize)
-    writer = KotpJsonWriter.new;writer.write_object_value(nil,value);JSON.parse(writer.get_serialized_content)
+    writer = MicrosoftKiotaSerializationJson::JsonSerializationWriter.new;writer.write_object_value(nil,value);JSON.parse(writer.get_serialized_content)
   end
 def call(operation, input, query, path, headers)
   config = MicrosoftKiotaAbstractions::RequestConfiguration.new

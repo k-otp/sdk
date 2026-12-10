@@ -5,7 +5,6 @@ require 'microsoft_kiota_abstractions'
 require 'microsoft_kiota_serialization_json'
 require 'microsoft_kiota_faraday'
 require_relative 'generated/k_otp_api_client'
-require_relative 'usage'
 
 class LoopbackGuard < Faraday::Middleware
   def initialize(app, allowed)
@@ -32,7 +31,7 @@ def model(value, type)
 end
 def serialize(value)
   return nil unless value.respond_to?(:serialize)
-  writer = KotpJsonWriter.new
+  writer = MicrosoftKiotaSerializationJson::JsonSerializationWriter.new
   writer.write_object_value(nil, value)
   JSON.parse(writer.get_serialized_content)
 end
@@ -81,7 +80,7 @@ fixture['cases'].each do |test|
     builder.options.timeout = (test['timeoutMs'] || 10000) / 1000.0
     builder.adapter Faraday.default_adapter
   end
-  adapter = MicrosoftKiotaFaraday::FaradayRequestAdapter.new(MicrosoftKiotaAbstractions::AnonymousAuthenticationProvider.new, nil, KotpJsonWriterFactory.new, http)
+  adapter = MicrosoftKiotaFaraday::FaradayRequestAdapter.new(MicrosoftKiotaAbstractions::AnonymousAuthenticationProvider.new, nil, nil, http)
   adapter.set_base_url(base.to_s);client = KOtpSdkGenerated::KOtpApiClient.new(adapter)
   observation = {'id' => test['id']}
   begin
