@@ -1,5 +1,11 @@
 # @k-otp/sdk
 
+## 2.5.1 — 2026-12-10
+
+### Patch changes
+
+- [71bdfbf](https://github.com/k-otp/sdk/commit/71bdfbfda8d03f9d82e9a8a628bb052d07cf3741) Resolve the server Kiota client in Workers and other edge runtimes that also enable the browser export condition. Document how to recover a lost verification response for a session-bound challenge. — Thanks @imjlk!
+
 ## 2.5.0 — 2026-12-06
 
 ### Minor changes
