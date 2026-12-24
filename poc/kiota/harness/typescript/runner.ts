@@ -19,6 +19,16 @@ import {
 import { serializeIssuesGetResponse } from "./generated/issues";
 import { serializeWithIssueGetResponse } from "./generated/issues/item";
 import { createKOtpApiClient } from "./generated/kOtpApiClient";
+import {
+  createOnceConfirmInputFromDiscriminatorValue,
+  createOnceIssueInputFromDiscriminatorValue,
+  createTextIssueInputFromDiscriminatorValue,
+  createTextVerifyInputFromDiscriminatorValue,
+  serializeOnceConfirmOutput,
+  serializeOnceIssueOutput,
+  serializeTextIssueOutput,
+  serializeTextVerifyOutput,
+} from "./generated/models";
 import { serializeStatusGetResponse } from "./generated/status";
 import { serializeTemplatesGetResponse } from "./generated/templates";
 import { serializeWithTemplateGetResponse } from "./generated/templates/item";
@@ -33,6 +43,10 @@ type Serializer = (
   value: Parsable | undefined | null,
 ) => void;
 const serializers: Record<string, Serializer> = {
+  textIssue: serializeTextIssueOutput,
+  textVerify: serializeTextVerifyOutput,
+  onceIssue: serializeOnceIssueOutput,
+  onceConfirm: serializeOnceConfirmOutput,
   issue: serializeIssuePostResponse,
   verify: serializeVerifyPostResponse,
   status: serializeStatusGetResponse,
@@ -113,6 +127,34 @@ for (const test of fixture.cases) {
   };
   const call = async () => {
     switch (test.operation) {
+      case "textIssue":
+        config.headers = {
+          ...config.headers,
+          "Idempotency-Key": String(test.request.idempotencyKey),
+        };
+        return client.text.issue.post(
+          model(test.request, createTextIssueInputFromDiscriminatorValue),
+          config,
+        );
+      case "textVerify":
+        return client.text.verify.post(
+          model(test.request, createTextVerifyInputFromDiscriminatorValue),
+          config,
+        );
+      case "onceIssue":
+        config.headers = {
+          ...config.headers,
+          "Idempotency-Key": String(test.request.idempotencyKey),
+        };
+        return client.once.issue.post(
+          model(test.request, createOnceIssueInputFromDiscriminatorValue),
+          config,
+        );
+      case "onceConfirm":
+        return client.once.confirm.post(
+          model(test.request, createOnceConfirmInputFromDiscriminatorValue),
+          config,
+        );
       case "issue": {
         const key = String(test.request.idempotencyKey ?? "").trim();
         if (!/^[!-~]{1,128}$/.test(key))

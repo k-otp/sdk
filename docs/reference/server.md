@@ -6,7 +6,7 @@ Node.js (>= 20.19), Bun, Deno and edge runtimes (Cloudflare Workers, Vercel
 Edge) with an **`sk_` secret key**.
 
 Covers every public `/v1` operation: issue, verify, status, issue history,
-credit ledger, balance and templates. It shares the error model and transport
+credit ledger, balance, templates, and [Text and Once](#text-and-once). It shares the error model and transport
 of the core client (`@k-otp/sdk`) and re-exports its common helpers.
 
 ## Install
@@ -138,6 +138,10 @@ export default {
 | `getBalance()` | `GET /v1/balance` | Credit balance (`currency: "CREDIT"`) plus `walletId`, `walletScope`, `organizationId?`. See [Credit wallet](#credit-wallet-organization-wide). |
 | `listTemplates()` | `GET /v1/templates` | Whitelisted templates + `defaultTemplateId`. `channelSupport` is `["alimtalk"]`, or `[]` while the template has no approved AlimTalk code (then `issue` rejects it with `TEMPLATE_NOT_AVAILABLE`). |
 | `getTemplate({ templateId })` | `GET /v1/templates/{templateId}` | Includes the `variables` schema for `templateVariables`. |
+| `text.issue(input)` | `POST /v1/text/issue` | Ask for a text from a mobile number at sign-up. `idempotencyKey` required. See [Text and Once](#text-and-once). |
+| `text.verify({ issueId })` | `POST /v1/text/verify` | `verified: false` while no matching text has arrived. |
+| `once.issue(input)` | `POST /v1/once/issue` | Start one campaign entry. `idempotencyKey` required. |
+| `once.confirm({ issueId })` | `POST /v1/once/confirm` | `status`: `pending`, `accepted` (with `entryId`) or `duplicate`. |
 
 Every method takes an optional last argument `{ signal?, timeoutMs? }`; the
 iterators additionally accept `maxPages`.
@@ -196,6 +200,96 @@ wallet.organizationId; // set when walletScope is "organization"
   `walletId: "test:<appId>"`, `balance: 1000000`, `mode: "test"`) and
   `listCreditLedger()` an empty page. See [test mode](../test-mode.md).
 
+### Text and Once
+
+API 2.6.0+. The person texts you, and the API checks the sending number and the
+message. No code is sent to them.
+
+- **Text** (`otp.text`) checks a Korean mobile number at sign-up.
+- **Once** (`otp.once`) accepts one entry per mobile number in a campaign,
+  without asking for the number.
+
+What you need:
+
+- A live `sk_` key with the operation's own scope: `otp:text:issue`,
+  `otp:text:verify`, `otp:once:issue`, `otp:once:confirm`. Keys do not get these
+  scopes by default. Call them from your server only, never from a browser or app.
+- An app with an approved service name.
+- Prepaid Text and Once balance. It is separate from the credit wallet, so
+  `getBalance()` does not show it. One unit is used by the first successful
+  `text.verify` or the first `accepted` entry, and by nothing else.
+
+There is no test mode: `sk_test_` keys get 403 (`test_key_unsupported`), and
+`createMockTransport()` does not simulate these operations.
+
+#### Text
+
+```ts
+const { issueId, action } = await otp.text.issue({
+  phoneNumber: "01012345678", // 010 and eight digits
+  purpose: "signup",          // the only purpose
+  idempotencyKey,             // persist it and reuse it on every retry
+});
+if (action?.type === "compose_text") {
+  showInstructions(action.destination, action.body); // the person sends exactly this text
+}
+
+// When the person says the text is sent:
+const { verified } = await otp.text.verify({ issueId });
+```
+
+- Save `issueId` on your server with the sign-up session that started it.
+- The text must arrive within 180 seconds (`receiveExpiresAt`). Call
+  `text.verify` within 600 seconds after it arrives.
+- `verified: false` means that no matching text has arrived yet. Let the person
+  check again; never poll.
+- Show your service name and the purpose next to the text, and tell people never
+  to send a code they received somewhere else.
+- Use it for sign-up only, not to sign someone in, reset a password or approve a
+  payment. It shows which number sent the text. It is not real-name verification.
+
+#### Once
+
+```ts
+const { issueId, action } = await otp.once.issue({
+  campaignId: "winter-2027",         // set it on your server; same value for everyone
+  endsAt: "2027-03-01T00:00:00Z",    // optional UTC deadline; same value on every issue
+  idempotencyKey,
+});
+
+// On the final submission:
+const result = await otp.once.confirm({ issueId });
+if (result.status === "accepted") {
+  await saveEntry(result.entryId); // unique key: give the benefit once per entryId
+}
+```
+
+- `pending`: no matching text yet, nothing is recorded. `duplicate`: the number
+  already has an entry in this campaign.
+- With `endsAt`, a number can enter once until that time. Without it, once in a
+  rolling 30 days from the accepted entry.
+- Without `campaignId`, all entries of the app share one group.
+
+#### Retries
+
+- A replay with the same `idempotencyKey` returns the same `issueId`. It has no
+  `action` once the text arrived or the time is over: do not ask for another text.
+- `text.verify` and `once.confirm` return the same final result for 24 hours,
+  then 404.
+- `action.type` can also be `"simulate"`, which is reserved. The live API never
+  returns it; do not open a message app for it.
+
+| Error | `getOtpErrorReason(error)` | What to do |
+| --- | --- | --- |
+| 403 `FORBIDDEN` | `test_key_unsupported` or none | Use a live `sk_` key with the scope and an approved service name. |
+| 404 `NOT_FOUND` | none | The request is no longer available to this app. Start again with a new key. |
+| 409 `CONFLICT` | `insufficient_balance` | Top up, then retry with the same key or `issueId`. |
+| 409 `CONFLICT` | `receive_expired`, `confirm_expired` | The time is over. Start again with a new key. |
+| 409 `CONFLICT` | `idempotency_conflict`, `campaign_conflict` | The same key or campaign was used with different input. Fix the request. |
+| 409 `CONFLICT` | `campaign_closed` | The campaign's `endsAt` has passed. |
+| 429 `TOO_MANY_REQUESTS` | the limit, such as `perApp`, `perKey` or `perIssue` | Wait `retryAfterMs`. |
+| 503 `SERVICE_UNAVAILABLE` | `service_paused` or none | Wait `retryAfterMs`, then retry with the same key or `issueId`. With `service_paused` the call changed nothing; without it the outcome may be unknown. |
+
 ### Errors
 
 Rejections are `OtpApiError` with the same codes, `status`, `requestId`,
@@ -213,7 +307,8 @@ the last are deprecated in the SDK types) rejects with
 `TEMPLATE_NOT_AVAILABLE` or `WEB_OTP_NOT_SUPPORTED`, and from API 2.3.0 a
 Korean landline number with `PHONE_NUMBER_NOT_MOBILE`
 (`getIssueRequestErrorCode`). `getOtpErrorReason(error)` returns the
-specific reason of any error (`data.code` of a 4xx, `data.limit` of a 429).
+specific reason of any error (`data.code` of a 4xx, `data.limit` of a 429,
+`data.reason` of a Text or Once error).
 See
 [errors and retries](../errors-and-retries.md).
 

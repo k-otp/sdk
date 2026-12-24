@@ -202,21 +202,6 @@ try {
       "Consumer.csproj",
       "Program.cs",
     ]);
-    if (variant === "raw") {
-      const program = path.join(consumer, "Program.cs");
-      await Bun.write(
-        program,
-        (await Bun.file(program).text())
-          .replace(
-            /VerificationStatusAsGetVerificationStatusQueryParameterType=Enum\.Parse<[^>]+>\(([^;]+)\.GetValue<string>\(\),true\)/g,
-            "VerificationStatus=$1.GetValue<string>()",
-          )
-          .replace(
-            /EntryTypeAsGetEntryTypeQueryParameterType=Enum\.Parse<[^>]+>\(([^;]+)\.GetValue<string>\(\),true\)/g,
-            "EntryType=$1.GetValue<string>()",
-          ),
-      );
-    }
     const project = path.join(consumer, "Consumer.csproj");
     await Bun.write(
       project,
@@ -333,25 +318,6 @@ try {
       await cp(
         consumerSource(language, relative),
         path.join(consumer, relative),
-      );
-    }
-    if (variant === "raw") {
-      const relative =
-        name === "Kotlin"
-          ? "src/main/kotlin/KotlinConsumer.kt"
-          : "src/main/java/WireConsumer.java";
-      const source = path.join(consumer, relative);
-      await Bun.write(
-        source,
-        (await Bun.file(source).text())
-          .replace(
-            /^import dev\.kotp\.sdk\.generated\.(issues|creditledger)\.Get(VerificationStatus|EntryType)QueryParameterType;?\r?\n/gm,
-            "",
-          )
-          .replace(
-            /Get(VerificationStatus|EntryType)QueryParameterType\.forValue\((q|query)\.get\("(verificationStatus|entryType)"\)\.(getAsString\(\)|asString)\)/g,
-            '$2.get("$3").$4',
-          ),
       );
     }
     const consumerPom = path.join(consumer, "pom.xml");
@@ -472,21 +438,6 @@ try {
       consumerSource("python", "runner.py"),
       path.join(consumer, "runner.py"),
     );
-    if (variant === "raw") {
-      const runner = path.join(consumer, "runner.py");
-      await Bun.write(
-        runner,
-        (await Bun.file(runner).text())
-          .replace(
-            /^from kotp_sdk_generated\.(issues|credit_ledger)\.get_[^ ]+ import Get[^\n]+\n/gm,
-            "",
-          )
-          .replace(
-            /Get(VerificationStatus|EntryType)QueryParameterType\(query\["(verificationStatus|entryType)"\]\)/g,
-            'query["$2"]',
-          ),
-      );
-    }
     result.packageConsumer = stage(
       "passed",
       "Wheel installed into a separate venv; consumer has no source checkout on sys.path",
@@ -598,25 +549,6 @@ try {
       "go.sum",
       "main.go",
     ]);
-    if (variant === "raw") {
-      const source = path.join(consumer, "main.go");
-      await Bun.write(
-        source,
-        (await Bun.file(source).text())
-          .replace(
-            /\t\tenum, err := (issues|creditledger)\.ParseGet[^\n]+\n\t\tif err != nil \{\n\t\t\treturn nil, err\n\t\t\}\n/g,
-            "",
-          )
-          .replace(
-            /VerificationStatusAsGetVerificationStatusQueryParameterType: enum\.\(\*issues\.GetVerificationStatusQueryParameterType\)/g,
-            'VerificationStatus: ptr(test.Query["verificationStatus"].(string))',
-          )
-          .replace(
-            /EntryTypeAsGetEntryTypeQueryParameterType: enum\.\(\*creditledger\.GetEntryTypeQueryParameterType\)/g,
-            'EntryType: ptr(test.Query["entryType"].(string))',
-          ),
-      );
-    }
     const moduleFile = path.join(consumer, "go.mod");
     await Bun.write(
       moduleFile,
@@ -826,6 +758,7 @@ try {
             : "./generated/kOtpApiClient.ts",
           default: preview ? "./dist/index.js" : "./dist/kOtpApiClient.js",
         },
+        "./models": "./generated/models/index.ts",
         "./issue": "./generated/issue/index.ts",
         "./verify": "./generated/verify/index.ts",
         "./generated/*": "./generated/*/index.ts",
@@ -858,6 +791,7 @@ try {
         await Bun.file(consumerSource("typescript", "runner.ts")).text()
       )
         .replace('"./generated/kOtpApiClient"', '"kotp-kiota-poc-typescript"')
+        .replace('"./generated/models"', '"kotp-kiota-poc-typescript/models"')
         .replace('"./generated/issue"', '"kotp-kiota-poc-typescript/issue"')
         .replace('"./generated/verify"', '"kotp-kiota-poc-typescript/verify"');
       await Bun.write(
@@ -1140,26 +1074,12 @@ try {
       path.join(consumer, "pubspec.yaml"),
       `name: kotp_dart_consumer\npublish_to: none\nenvironment:\n  sdk: '>=3.9.0 <4.0.0'\ndependencies:\n  ${preview ? "kotp_sdk" : "kotp_kiota_poc"}:\n    path: installed-sdk\n  microsoft_kiota_bundle: 0.1.2\n`,
     );
-    let dartSource = (
+    const dartSource = (
       await Bun.file(consumerSource("dart", "runner.dart")).text()
     ).replaceAll(
       "'lib/generated/",
       `'package:${preview ? "kotp_sdk" : "kotp_kiota_poc"}/generated/`,
     );
-    if (variant === "overlay" && !preview) {
-      dartSource =
-        "import 'package:kotp_kiota_poc/generated/issues/get_verification_status_query_parameter_type.dart';\n" +
-        "import 'package:kotp_kiota_poc/generated/creditLedger/get_entry_type_query_parameter_type.dart';\n" +
-        dartSource
-          .replace(
-            "c.queryParameters.verificationStatus=query['verificationStatus']",
-            "c.queryParameters.verificationStatus=query['verificationStatus']==null?null:GetVerificationStatusQueryParameterType.values.firstWhere((v)=>v.value==query['verificationStatus'])",
-          )
-          .replace(
-            "c.queryParameters.entryType=query['entryType']",
-            "c.queryParameters.entryType=query['entryType']==null?null:GetEntryTypeQueryParameterType.values.firstWhere((v)=>v.value==query['entryType'])",
-          );
-    }
     await Bun.write(path.join(consumer, "runner.dart"), dartSource);
     await Bun.write(
       path.join(consumer, "usage.dart"),
@@ -1189,27 +1109,25 @@ try {
       "Local archive extracted into a separate Pub consumer; kernel compilation references packaged SDK files",
     );
     await runWire([dart, "run", "runner.dart"]);
-    if (variant === "overlay") {
-      await Bun.write(
-        path.join(consumer, "usage_test.dart"),
-        (
-          await Bun.file(
-            preview
-              ? path.join(root, "poc/kiota/consumers/dart/policy_test.dart")
-              : path.join(template("dart"), "usage_test.dart"),
-          ).text()
-        ).replaceAll(
-          "'lib/generated/",
-          `'package:${preview ? "kotp_sdk" : "kotp_kiota_poc"}/generated/`,
-        ),
-      );
-      await execute(
-        "wireContract",
-        "dart-usage-tests",
-        [dart, "run", "usage_test.dart"],
-        consumer,
-      );
-    }
+    await Bun.write(
+      path.join(consumer, "usage_test.dart"),
+      (
+        await Bun.file(
+          preview
+            ? path.join(root, "poc/kiota/consumers/dart/policy_test.dart")
+            : path.join(template("dart"), "usage_test.dart"),
+        ).text()
+      ).replaceAll(
+        "'lib/generated/",
+        `'package:${preview ? "kotp_sdk" : "kotp_kiota_poc"}/generated/`,
+      ),
+    );
+    await execute(
+      "wireContract",
+      "dart-usage-tests",
+      [dart, "run", "usage_test.dart"],
+      consumer,
+    );
   } else if (name === "HTTP") {
     result.buildOrLoad = stage(
       "not_applicable",

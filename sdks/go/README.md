@@ -1,7 +1,7 @@
 # K-OTP server client for Go
 
 ```sh
-go get github.com/k-otp/sdk/sdks/go@v0.2.1
+go get github.com/k-otp/sdk/sdks/go@v0.3.0
 ```
 
 ```go
@@ -18,6 +18,11 @@ Methods: `Issue`, `Verify`, `Status`, `Issues`, `IssueDetail`, `CreditLedger`,
 lists accept `map[string]any` using API JSON names: `limit`, `cursor`, RFC 3339
 `createdFrom`/`createdTo`, and `verificationStatus` or `entryType`. Keep phone
 numbers and codes as JSON strings.
+
+Text and Once (since 0.3.0): `TextIssue`, `TextVerify`, `OnceIssue`, `OnceConfirm`. They need a live `sk_` key with
+their own scopes and have no test mode. `TextIssue` and `OnceIssue` also require
+`idempotencyKey`. All four accept `json.RawMessage`.
+See [Text and Once](../README.md#text-and-once).
 
 Issue requires a trimmed nonempty ASCII `idempotencyKey` up to 128 characters.
 The same key is sent in header and body. Automatic retries are disabled.

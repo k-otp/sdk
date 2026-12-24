@@ -12,7 +12,7 @@ test("common fixtures cover exactly the input document's public operation count"
   expect(new Set(fixture.cases.map((value) => value.operation)).size).toBe(
     operations.length,
   );
-  expect(operations.length).toBe(9);
+  expect(operations.length).toBe(13);
 });
 
 test("mock refuses unexpected requests and reports counts; artifacts mask credentials and codes", async () => {

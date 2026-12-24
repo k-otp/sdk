@@ -8,6 +8,7 @@ export type ResultRow = Record<Stage, StageResult> & {
   inputVariant: string;
   kiotaVersion?: string | null;
   specSha256?: string;
+  inputSha256?: string;
   fixtureSha256?: string;
 };
 type Signature = {
@@ -61,6 +62,15 @@ export function assess(
     errors.push("unknown variant");
   if (gap && target?.required && row.inputVariant === "overlay")
     errors.push("a required overlay cannot allow known compatibility failures");
+  if (gap && !http && row.specSha256 === baseline.metadata.specSha256)
+    errors.push("SDK contracts cannot allow known compatibility failures");
+  if (
+    row.inputVariant === "raw" &&
+    !comparison &&
+    !unsupported &&
+    row.inputSha256 !== config.describedSha256
+  )
+    errors.push("raw generator input differs from the described contract");
   if (row.specSha256 !== known.metadata.specSha256)
     errors.push("baseline spec hash changed");
   if (row.fixtureSha256 !== known.metadata.fixtureSha256)

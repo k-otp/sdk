@@ -80,13 +80,18 @@ export function startContractServer() {
       )
         violations.push(`${id}: bearer credential differs`);
       if (
-        test.operation === "issue" &&
+        ["issue", "textIssue", "onceIssue"].includes(test.operation) &&
         typeof body === "object" &&
         body !== null &&
         request.headers.get("idempotency-key") !==
           (body as Record<string, unknown>).idempotencyKey
       )
         violations.push(`${id}: idempotency header/body mismatch`);
+      if (
+        ["textVerify", "onceConfirm"].includes(test.operation) &&
+        request.headers.has("idempotency-key")
+      )
+        violations.push(`${test.id}: unexpected issuance header`);
       if (typeof test.delayMs === "number") await Bun.sleep(test.delayMs);
       if ("explicitRetry" in test && count === 1)
         return Response.json(
@@ -144,6 +149,16 @@ export function evaluate(
       if (observation.outcome !== test.expectedOutcome)
         failures.push(`expected ${test.expectedOutcome} outcome`);
     } else {
+      if (
+        test.id === "once-after-match" &&
+        lookup(observation.response, "action") !== null
+      )
+        failures.push("action reappeared after match");
+      if (
+        ["once-duplicate", "once-waiting"].includes(test.id) &&
+        lookup(observation.response, "entryId") !== null
+      )
+        failures.push("entryId on a non-accepted result");
       for (const check of test.checks) {
         const actual = lookup(observation.response, check.path);
         const matches =
@@ -167,7 +182,10 @@ export function evaluate(
         );
         if (headers["x-request-id"] !== test.response.headers["X-Request-Id"])
           failures.push("X-Request-Id inaccessible");
-        if (test.response.status === 429 && headers["retry-after"] !== "0")
+        if (
+          test.response.status === 429 &&
+          headers["retry-after"] !== test.response.headers["Retry-After"]
+        )
           failures.push(
             "Retry-After inaccessible (seconds, separate from data.retryAfterMs)",
           );

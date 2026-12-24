@@ -12,6 +12,8 @@ All SDK methods reject with `OtpApiError`:
 | `requestId` | `X-Request-Id` response header (sent on every API response, exposed to allowed browser origins), else `request-id` / `cf-ray`. Captured for every HTTP response, including error pages, empty bodies and malformed success bodies. Include it in support requests. |
 | `data` | Error payload. For some 400s: `{ code: "TEST_NUMBER_REQUIRED" \| "TEST_NUMBER_IN_LIVE_MODE" \| "CHANNEL_NOT_SUPPORTED" \| "TEMPLATE_NOT_AVAILABLE" \| "WEB_OTP_NOT_SUPPORTED" \| "PHONE_NUMBER_NOT_MOBILE" }` (`OtpBadRequestData`). For 402: `{ code: "INSUFFICIENT_CREDIT" \| "OVERDRAFT_LIMIT_EXCEEDED" \| "TRIAL_DAILY_LIMIT_EXCEEDED", resetAt? }`. For 429: `{ limit: "perKey" \| "perIp" \| "perPhone" \| "perKeyDaily" \| "perOrgDaily" \| "testModeDaily", policy: "key" \| "platform", retryAfterMs }` (`OtpRateLimitedData`). A plain-text body without the API envelope (from a proxy) is kept here as a bounded string; an HTML page is dropped. |
 | `retryAfterMs` | Wait before retrying, in ms: the body's `data.retryAfterMs` (exact), else the `Retry-After` header (seconds or HTTP date), else `data.retryAfter` (seconds). Set on every 429 and on 503 when the server sends a wait. |
+| `retryAfterSeconds` | The `Retry-After` header as sent, when it is a number of seconds. |
+| `defined` | The API envelope's `defined`: `true` for an error documented for the operation. `undefined` without an envelope. |
 | `retryable` | `true` for the codes marked below. |
 | `cause` | The underlying error (e.g. the fetch `TypeError`). |
 
@@ -20,9 +22,9 @@ All SDK methods reject with `OtpApiError`:
 | `BAD_REQUEST` | 400 | no | Invalid input, missing/invalid idempotency key (also raised client-side before any request), header/body key mismatch. A test key with a real number (`data.code: "TEST_NUMBER_REQUIRED"`) or a live key with a test number (`"TEST_NUMBER_IN_LIVE_MODE"`); see [test mode](./test-mode.md#errors-specific-to-test-mode). `channel: "sms"` (`"CHANNEL_NOT_SUPPORTED"`), a template without an approved AlimTalk code (`"TEMPLATE_NOT_AVAILABLE"`), a `webOtp` other than `false` (`"WEB_OTP_NOT_SUPPORTED"`) or, from API 2.3.0, a Korean landline `phoneNumber` (area code `02`, `031`-`033`, `041`-`044`, `051`-`055` or `061`-`064`, also as `+82`; from API 2.3.1 any `02`-`06x` number except `050x`, which adds unassigned area codes such as `039` and premium-rate `060`) that can receive neither KakaoTalk nor SMS (`"PHONE_NUMBER_NOT_MOBILE"`, also with test keys: it is checked before test mode; `070`, `050x`, `080` and `15xx`/`16xx`/`18xx` numbers are not rejected by this check); read it with `getIssueRequestErrorCode(error)`. |
 | `UNAUTHORIZED` | 401 | no | Missing, malformed, revoked or unknown key. |
 | `PAYMENT_REQUIRED` | 402 | no | Not enough credit in your wallet (`data.code`; from API 1.4.0 the wallet is shared by every app of your organization). Top up, then issue again. |
-| `FORBIDDEN` | 403 | no | Missing scope, `pk_` key on a server-only operation, or `Origin` not in the key's allowlist. |
-| `NOT_FOUND` | 404 | no | Unknown issue/template for this app. |
-| `CONFLICT` | 409 | no | Idempotency key reused with a different payload, or the replayed issue was since replaced. |
+| `FORBIDDEN` | 403 | no | Missing scope, `pk_` key on a server-only operation, or `Origin` not in the key's allowlist. A test key on Text or Once (`data.reason: "test_key_unsupported"`). |
+| `NOT_FOUND` | 404 | no | Unknown issue/template for this app. For Text and Once, the request is no longer available: start again with a new key. |
+| `CONFLICT` | 409 | no | Idempotency key reused with a different payload, or the replayed issue was since replaced. For Text and Once, `data.reason` names the cause, such as `insufficient_balance` (top up, then retry the same request); see [the table](./reference/server.md#retries). |
 | `TOO_MANY_REQUESTS` | 429 | yes | A rate limit of the API key on `issue`/`verify`, or for test keys also on reads and the daily test budgets (see [rate limits](#rate-limits-429)); honor `retryAfterMs`. |
 | `INTERNAL_SERVER_ERROR` | 500, other 5xx | yes | Unexpected server error. |
 | `SERVICE_UNAVAILABLE` | 502, 503, 504 | yes | Dependency or gateway unavailable, or an earlier attempt with the same idempotency key is still being resolved. |
@@ -37,8 +39,9 @@ All SDK methods reject with `OtpApiError`:
 in `data`. `getOtpErrorReason(error)` returns it for any error: `data.code`
 of a 4xx (`PHONE_NUMBER_NOT_MOBILE`, `TEST_NUMBER_REQUIRED`,
 `TEMPLATE_NOT_AVAILABLE`, `INSUFFICIENT_CREDIT`,
-`TRIAL_DAILY_LIMIT_EXCEEDED`, ...) or `data.limit` of a 429 (`perPhone`,
-`perIp`, `perKey`, ...), else `undefined`. A reason a newer API version adds
+`TRIAL_DAILY_LIMIT_EXCEEDED`, ...), `data.limit` of a 429 (`perPhone`,
+`perIp`, `perKey`, ...) or `data.reason` of a Text or Once error
+(`insufficient_balance`, `service_paused`, ...), else `undefined`. A reason a newer API version adds
 is returned as is (only identifier-like values count), so handle the ones
 you know and fall back to `error.code`:
 

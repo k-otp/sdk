@@ -21,6 +21,18 @@ for (const test of fixture.cases) {
       case "issue":
         observation.response = await client.issue(test.request, options);
         break;
+      case "textIssue":
+        observation.response = await client.text.issue(test.request, options);
+        break;
+      case "textVerify":
+        observation.response = await client.text.verify(test.request, options);
+        break;
+      case "onceIssue":
+        observation.response = await client.once.issue(test.request, options);
+        break;
+      case "onceConfirm":
+        observation.response = await client.once.confirm(test.request, options);
+        break;
       case "verify":
         observation.response = await client.verify(test.request, options);
         break;

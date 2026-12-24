@@ -1,7 +1,7 @@
 # K-OTP server client for Dart
 
-Extract the local `kotp-sdk-dart-0.2.1.tar.gz` archive and add its directory as
-a Pub path dependency named `kotp_sdk` (version `0.2.1`).
+Extract the local `kotp-sdk-dart-0.3.0.tar.gz` archive and add its directory as
+a Pub path dependency named `kotp_sdk` (version `0.3.0`).
 
 ```dart
 import 'package:kotp_sdk/kotp_sdk.dart';
@@ -18,6 +18,10 @@ Methods: `issue`, `verify`, `status`, `issues`, `issueDetail`, `creditLedger`,
 `balance`, `templates`, `templateDetail`. Input maps use API JSON names. List
 queries accept `limit`, `cursor`, ISO 8601 `createdFrom`/`createdTo`, and
 `verificationStatus` or `entryType`. Keep phone numbers and codes as strings.
+
+Text and Once (since 0.3.0): `textIssue`, `textVerify`, `onceIssue`, `onceConfirm`. They need a live `sk_` key with
+their own scopes and have no test mode. `textIssue` and `onceIssue` also require
+`idempotencyKey`. See [Text and Once](../README.md#text-and-once).
 
 Issue requires a trimmed nonempty ASCII `idempotencyKey` up to 128 characters.
 The same key is sent in header and body. Automatic retries are disabled.

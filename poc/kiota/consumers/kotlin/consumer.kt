@@ -16,6 +16,10 @@ fun main() {
             try {
                 val value=when(test.get("operation").asString) {
                     "issue" -> client.issue(test.getAsJsonObject("request"),options)
+                    "textIssue" -> client.textIssue(test.getAsJsonObject("request"),options)
+                    "textVerify" -> client.textVerify(test.getAsJsonObject("request"),options)
+                    "onceIssue" -> client.onceIssue(test.getAsJsonObject("request"),options)
+                    "onceConfirm" -> client.onceConfirm(test.getAsJsonObject("request"),options)
                     "verify" -> client.verify(test.getAsJsonObject("request"),options)
                     "status" -> client.status(query.get("issueId").asString,options)
                     "issues" -> client.issues(query,options)

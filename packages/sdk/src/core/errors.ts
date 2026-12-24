@@ -152,6 +152,8 @@ export type OtpApiErrorOptions = {
   message: string;
   requestId?: string | undefined;
   data?: unknown;
+  defined?: boolean | undefined;
+  retryAfterSeconds?: string | undefined;
   retryAfterMs?: number | undefined;
   cause?: unknown;
 };
@@ -180,6 +182,10 @@ export class OtpApiError extends Error {
   readonly code: OtpApiErrorCode;
   /** HTTP status, or `0` when no HTTP response was received. */
   readonly status: number;
+  /** `defined` of the API's error envelope; absent for local or non-envelope failures. */
+  readonly defined: boolean | undefined;
+  /** The `Retry-After` header when it is a number of seconds. Prefer `retryAfterMs`. */
+  readonly retryAfterSeconds: string | undefined;
   /** Server request id (`x-request-id` / `request-id` / `cf-ray`), if exposed. */
   readonly requestId: string | undefined;
   /**
@@ -220,6 +226,8 @@ export class OtpApiError extends Error {
     this.status = options.status;
     this.requestId = options.requestId;
     this.data = options.data;
+    this.defined = options.defined;
+    this.retryAfterSeconds = options.retryAfterSeconds;
     this.retryAfterMs = options.retryAfterMs;
     Object.defineProperty(this, BRAND, { value: true });
   }
@@ -273,8 +281,11 @@ const REASON_PATTERN = /^[a-z][\w.-]{0,63}$/i;
  * The specific reason of an API error, when the API names one: `data.code`
  * of a 4xx error (400 `PHONE_NUMBER_NOT_MOBILE`, `TEST_NUMBER_REQUIRED`,
  * `TEMPLATE_NOT_AVAILABLE`, ...; 402 `INSUFFICIENT_CREDIT`,
- * `TRIAL_DAILY_LIMIT_EXCEEDED`, ...) or `data.limit` of a 429 (`perPhone`,
- * `perKey`, ...). `undefined` for every other error.
+ * `TRIAL_DAILY_LIMIT_EXCEEDED`, ...), `data.limit` of a 429 (`perPhone`,
+ * `perKey`, ...), or `data.reason` of a 403 (`test_key_unsupported`), 409
+ * (`insufficient_balance`, `receive_expired`, ...) or 503 (`service_paused`)
+ * from Text and Once.
+ * `undefined` for every other error.
  *
  * Reasons a newer API version adds are returned as they are, so log them
  * and fall back to `error.code` for anything you do not handle. Only
@@ -293,11 +304,14 @@ export const getOtpErrorReason = (
 ): string | undefined => {
   const { status, data } = isRecord(error) ? error : {};
   const reason =
-    isRecord(data) &&
-    typeof status === "number" &&
-    status >= 400 &&
-    status < 500
-      ? data[status === 429 ? "limit" : "code"]
+    isRecord(data) && typeof status === "number"
+      ? status === 503
+        ? data.reason
+        : status === 429
+          ? data.limit
+          : status >= 400 && status < 500
+            ? (data.code ?? data.reason)
+            : undefined
       : undefined;
   return typeof reason === "string" && REASON_PATTERN.test(reason)
     ? reason
@@ -449,10 +463,15 @@ export const otpErrorFromResponse = (
   // A plain-text body (e.g. from a proxy) is kept as `data`, never an HTML
   // error page.
   else data = serverText(body);
+  const seconds = readHeader(headers, "retry-after")?.trim();
   return new OtpApiError({
     code,
     status,
     message,
+    defined:
+      typeof envelope?.defined === "boolean" ? envelope.defined : undefined,
+    retryAfterSeconds:
+      seconds && /^[0-9]{1,10}$/.test(seconds) ? seconds : undefined,
     requestId: readRequestId(headers),
     data,
     // `data.retryAfterMs` is exact; `Retry-After` is the same wait rounded up

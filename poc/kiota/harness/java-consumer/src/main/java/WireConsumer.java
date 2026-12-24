@@ -35,6 +35,10 @@ public class WireConsumer {
         String operation = test.get("operation").getAsString();
         JsonObject q = test.getAsJsonObject("query");
         switch (operation) {
+            case "textIssue": return client.text().issue().post(model(test.get("request"), dev.kotp.sdk.generated.models.TextIssueInput::createFromDiscriminatorValue), c -> { configure(c,test); c.headers.add("Idempotency-Key", test.getAsJsonObject("request").get("idempotencyKey").getAsString()); });
+            case "textVerify": return client.text().verify().post(model(test.get("request"), dev.kotp.sdk.generated.models.TextVerifyInput::createFromDiscriminatorValue), c -> { configure(c,test); });
+            case "onceIssue": return client.once().issue().post(model(test.get("request"), dev.kotp.sdk.generated.models.OnceIssueInput::createFromDiscriminatorValue), c -> { configure(c,test); c.headers.add("Idempotency-Key", test.getAsJsonObject("request").get("idempotencyKey").getAsString()); });
+            case "onceConfirm": return client.once().confirm().post(model(test.get("request"), dev.kotp.sdk.generated.models.OnceConfirmInput::createFromDiscriminatorValue), c -> { configure(c,test); });
             case "issue": {
                 JsonObject request = test.getAsJsonObject("request");
                 String key = request.has("idempotencyKey") ? request.get("idempotencyKey").getAsString().trim() : "";

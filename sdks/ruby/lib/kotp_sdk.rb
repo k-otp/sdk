@@ -56,6 +56,10 @@ class Client
     adapter.set_base_url(base.to_s);@api = KOtpSdkGenerated::KOtpApiClient.new(adapter)
   end
   def issue(input, headers: {}, retry503: false) = send_request('issue',input,{},'',headers,retry503)
+  def text_issue(input, headers: {}) = send_request('textIssue',input,{},'',headers,false)
+  def text_verify(input, headers: {}) = send_request('textVerify',input,{},'',headers,false)
+  def once_issue(input, headers: {}) = send_request('onceIssue',input,{},'',headers,false)
+  def once_confirm(input, headers: {}) = send_request('onceConfirm',input,{},'',headers,false)
   def verify(input, headers: {}) = send_request('verify',input,{},'',headers,false)
   def status(issue_id, headers: {}) = send_request('status',{}, {'issueId'=>issue_id},'',headers,false)
   def issues(query = {}, headers: {}) = send_request('issues',{},query,'',headers,false)
@@ -94,15 +98,24 @@ def call(operation, input, query, path, headers)
   config = MicrosoftKiotaAbstractions::RequestConfiguration.new
   headers.each { |name,value| config.headers.add(name.to_s,value.to_s) }
   client = @api
+  if %w[issue textIssue onceIssue].include?(operation)
+    key = input['idempotencyKey'].is_a?(String) ? input['idempotencyKey'].strip : ''
+    raise ArgumentError, 'Invalid idempotency before HTTP' unless /\A[!-~]{1,128}\z/.match?(key)
+    input = input.merge('idempotencyKey' => key)
+    config.headers.add('Idempotency-Key', key)
+  end
   case operation
   when 'issue'
-    input = input.dup
-    key = (input['idempotencyKey'] || '').strip
-    raise ArgumentError, 'Invalid idempotency before HTTP' unless /\A[!-~]{1,128}\z/.match?(key)
     body = model(input, KOtpSdkGenerated::Issue::IssuePostRequestBody)
-    body.idempotency_key = key
-    config.headers.add('Idempotency-Key', key)
     client.issue.post(body, config).resume
+  when 'textIssue'
+    client.text.issue.post(model(input, KOtpSdkGenerated::Models::TextIssueInput), config).resume
+  when 'textVerify'
+    client.text.verify.post(model(input, KOtpSdkGenerated::Models::TextVerifyInput), config).resume
+  when 'onceIssue'
+    client.once.issue.post(model(input, KOtpSdkGenerated::Models::OnceIssueInput), config).resume
+  when 'onceConfirm'
+    client.once.confirm.post(model(input, KOtpSdkGenerated::Models::OnceConfirmInput), config).resume
   when 'verify'
     client.verify.post(model(input, KOtpSdkGenerated::Verify::VerifyPostRequestBody), config).resume
   when 'status'

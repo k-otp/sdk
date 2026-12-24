@@ -3,7 +3,7 @@
 Install the release gem:
 
 ```sh
-gem install --local kotp_sdk-0.2.1.gem
+gem install --local kotp_sdk-0.3.0.gem
 ```
 
 ```ruby
@@ -19,6 +19,10 @@ symbol keys also work. List filters accept `limit`, `cursor`, ISO 8601
 `createdFrom`/`createdTo`, and `verificationStatus` or `entryType`. Keep phone
 numbers and codes as strings.
 
+Text and Once (since 0.3.0): `text_issue`, `text_verify`, `once_issue`, `once_confirm`. They need a live `sk_` key with
+their own scopes and have no test mode. `text_issue` and `once_issue` also require
+`idempotencyKey`. See [Text and Once](../README.md#text-and-once).
+
 Issue requires a trimmed nonempty ASCII `idempotencyKey` up to 128 characters.
 The same key is sent in header and body. Automatic retries are disabled.
 `client.issue(input, retry503: true)` permits one retry following an explicit
@@ -33,4 +37,4 @@ instead of starting a new operation.
 
 `timeout_ms` defaults to 10000. `base_url` accepts HTTPS or loopback HTTP for
 local tests. Redirect middleware is not installed and requests to another
-origin are rejected. Ruby 3.3 or newer is required. Version 0.2.1 uses the official Kiota JSON parser and writer.
+origin are rejected. Ruby 3.3 or newer is required. It uses the official Kiota JSON parser and writer.

@@ -66,6 +66,10 @@ public final class KotpClient implements AutoCloseable {
     }
     public void close() { http.dispatcher().executorService().shutdown(); http.connectionPool().evictAll(); }
     public JsonElement issue(JsonObject input, RequestOptions options) { return send("issue", input, new JsonObject(), "", options); }
+    public JsonElement textIssue(JsonObject input, RequestOptions options) { return send("textIssue", input, new JsonObject(), "", options); }
+    public JsonElement textVerify(JsonObject input, RequestOptions options) { return send("textVerify", input, new JsonObject(), "", options); }
+    public JsonElement onceIssue(JsonObject input, RequestOptions options) { return send("onceIssue", input, new JsonObject(), "", options); }
+    public JsonElement onceConfirm(JsonObject input, RequestOptions options) { return send("onceConfirm", input, new JsonObject(), "", options); }
     public JsonElement verify(JsonObject input, RequestOptions options) { return send("verify", input, new JsonObject(), "", options); }
     public JsonElement status(String issueId, RequestOptions options) { JsonObject q=new JsonObject(); q.addProperty("issueId",issueId); return send("status",new JsonObject(),q,"",options); }
     public JsonElement issues(JsonObject query, RequestOptions options) { return send("issues",new JsonObject(),query,"",options); }
@@ -75,6 +79,10 @@ public final class KotpClient implements AutoCloseable {
     public JsonElement templates(RequestOptions options) { return send("templates",new JsonObject(),new JsonObject(),"",options); }
     public JsonElement templateDetail(String templateId, RequestOptions options) { return send("templateDetail",new JsonObject(),new JsonObject(),templateId,options); }
     public JsonElement issue(JsonObject input) { return issue(input,new RequestOptions()); }
+    public JsonElement textIssue(JsonObject input) { return textIssue(input,new RequestOptions()); }
+    public JsonElement textVerify(JsonObject input) { return textVerify(input,new RequestOptions()); }
+    public JsonElement onceIssue(JsonObject input) { return onceIssue(input,new RequestOptions()); }
+    public JsonElement onceConfirm(JsonObject input) { return onceConfirm(input,new RequestOptions()); }
     public JsonElement verify(JsonObject input) { return verify(input,new RequestOptions()); }
     public JsonElement status(String id) { return status(id,new RequestOptions()); }
     public JsonElement issues(JsonObject query) { return issues(query,new RequestOptions()); }
@@ -107,15 +115,40 @@ public final class KotpClient implements AutoCloseable {
         try(JsonSerializationWriter writer=new JsonSerializationWriter()) { writer.writeObjectValue(null,(Parsable)value); return JsonParser.parseString(new String(writer.getSerializedContent().readAllBytes(),StandardCharsets.UTF_8)); }
     }
     private static void configure(BaseRequestConfiguration config, RequestOptions options) { options.headers().forEach((key,value)->config.headers.add(key,value)); }
+    private static String issueKey(JsonObject request) {
+        String key = request.has("idempotencyKey") && request.get("idempotencyKey").isJsonPrimitive()
+            && request.getAsJsonPrimitive("idempotencyKey").isString() ? request.get("idempotencyKey").getAsString().trim() : "";
+        if (!key.matches("[!-~]{1,128}")) throw new IllegalArgumentException("Invalid issue idempotency key before HTTP");
+        return key;
+    }
     private Object call(String operation, JsonObject request, JsonObject q, String path, RequestOptions options) {
         switch (operation) {
             case "issue": {
-                String key = request.has("idempotencyKey") ? request.get("idempotencyKey").getAsString().trim() : "";
-                if (!key.matches("[!-~]{1,128}")) throw new IllegalArgumentException("Invalid issue idempotency key before HTTP");
+                String key = issueKey(request);
                 JsonObject input = request.deepCopy();
                 IssuePostRequestBody body = model(input, IssuePostRequestBody::createFromDiscriminatorValue);
                 body.setIdempotencyKey(key);
                 return client.issue().post(body, c -> { configure(c,options); c.headers.add("Idempotency-Key", key); });
+            }
+            case "textIssue": {
+                var body = model(request, dev.kotp.sdk.generated.models.TextIssueInput::createFromDiscriminatorValue);
+                String key = issueKey(request);
+                body.setIdempotencyKey(key);
+                return client.text().issue().post(body, c -> { configure(c,options); c.headers.add("Idempotency-Key", key); });
+            }
+            case "textVerify": {
+                var body = model(request, dev.kotp.sdk.generated.models.TextVerifyInput::createFromDiscriminatorValue);
+                return client.text().verify().post(body, c -> configure(c,options));
+            }
+            case "onceIssue": {
+                var body = model(request, dev.kotp.sdk.generated.models.OnceIssueInput::createFromDiscriminatorValue);
+                String key = issueKey(request);
+                body.setIdempotencyKey(key);
+                return client.once().issue().post(body, c -> { configure(c,options); c.headers.add("Idempotency-Key", key); });
+            }
+            case "onceConfirm": {
+                var body = model(request, dev.kotp.sdk.generated.models.OnceConfirmInput::createFromDiscriminatorValue);
+                return client.once().confirm().post(body, c -> configure(c,options));
             }
             case "verify": return client.verify().post(model(request, VerifyPostRequestBody::createFromDiscriminatorValue), c -> configure(c,options));
             case "status": return client.status().get(c -> { configure(c,options); c.queryParameters.issueId = q.get("issueId").getAsString(); });

@@ -79,7 +79,7 @@ await json(path.join(out, "reports/result.json"), {
   warningSummary: [],
   blockers: execution.exitCode
     ? [
-        "Existing SDK exposes a normalized error view: defined/raw Retry-After are unavailable; invalid idempotency rejects as OtpApiError. Inspect the same fixture's per-case evidence.",
+        "Inspect the existing server client's per-case evidence, including error metadata and local validation.",
       ]
     : [],
   evidencePaths: [

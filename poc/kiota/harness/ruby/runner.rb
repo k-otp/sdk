@@ -39,6 +39,16 @@ def call(client, test)
   config = MicrosoftKiotaAbstractions::RequestConfiguration.new
   config.headers.add('X-Poc-Case', test['id'])
   case test['operation']
+  when 'textIssue'
+    config.headers.add('Idempotency-Key', test['request']['idempotencyKey'])
+    client.text.issue.post(model(test['request'], KOtpSdkGenerated::Models::TextIssueInput), config).resume
+  when 'textVerify'
+    client.text.verify.post(model(test['request'], KOtpSdkGenerated::Models::TextVerifyInput), config).resume
+  when 'onceIssue'
+    config.headers.add('Idempotency-Key', test['request']['idempotencyKey'])
+    client.once.issue.post(model(test['request'], KOtpSdkGenerated::Models::OnceIssueInput), config).resume
+  when 'onceConfirm'
+    client.once.confirm.post(model(test['request'], KOtpSdkGenerated::Models::OnceConfirmInput), config).resume
   when 'issue'
     input = test['request'].dup
     key = (input['idempotencyKey'] || '').strip

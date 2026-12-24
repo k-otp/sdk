@@ -45,6 +45,14 @@ func main() {
 		switch test.Operation {
 		case "issue":
 			value, err = client.Issue(ctx, test.Request, options)
+		case "textIssue":
+			value, err = client.TextIssue(ctx, test.Request, options)
+		case "textVerify":
+			value, err = client.TextVerify(ctx, test.Request, options)
+		case "onceIssue":
+			value, err = client.OnceIssue(ctx, test.Request, options)
+		case "onceConfirm":
+			value, err = client.OnceConfirm(ctx, test.Request, options)
 		case "verify":
 			value, err = client.Verify(ctx, test.Request, options)
 		case "status":

@@ -1355,6 +1355,1272 @@
       "requestCount": 1,
       "pathValue": "otp_default_kr",
       "defaultRetryProbe": true
+    },
+    {
+      "id": "text-issue-test",
+      "operation": "textIssue",
+      "method": "POST",
+      "path": "/text/issue",
+      "query": {},
+      "request": {
+        "phoneNumber": "01000000000",
+        "purpose": "signup",
+        "idempotencyKey": "key-text-issue-test"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-text-issue-test"
+        },
+        "body": {
+          "issueId": "txt_d6c15811b61d4850bfd8de749ba43022",
+          "receiveExpiresAt": "2026-12-13T10:03:00Z",
+          "action": {
+            "type": "simulate"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "issueId",
+          "value": "txt_d6c15811b61d4850bfd8de749ba43022"
+        },
+        {
+          "path": "receiveExpiresAt",
+          "value": "2026-12-13T10:03:00Z",
+          "comparison": "instant"
+        },
+        {
+          "path": "action.type",
+          "value": "simulate"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-waiting",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-text-waiting"
+        },
+        "body": {
+          "verified": false
+        }
+      },
+      "checks": [
+        {
+          "path": "verified",
+          "value": false
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-confirmed",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-text-confirmed"
+        },
+        "body": {
+          "verified": true
+        }
+      },
+      "checks": [
+        {
+          "path": "verified",
+          "value": true
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-issue-test",
+      "operation": "onceIssue",
+      "method": "POST",
+      "path": "/once/issue",
+      "query": {},
+      "request": {
+        "idempotencyKey": "key-once-issue-test"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-issue-test"
+        },
+        "body": {
+          "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4",
+          "receiveExpiresAt": "2026-12-13T10:03:00Z",
+          "action": {
+            "type": "simulate"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "issueId",
+          "value": "onc_2383f817a6d2486e80d44a470f1a63b4"
+        },
+        {
+          "path": "receiveExpiresAt",
+          "value": "2026-12-13T10:03:00Z",
+          "comparison": "instant"
+        },
+        {
+          "path": "action.type",
+          "value": "simulate"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-after-match",
+      "operation": "onceIssue",
+      "method": "POST",
+      "path": "/once/issue",
+      "query": {},
+      "request": {
+        "idempotencyKey": "key-once-issue-test"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-after-match"
+        },
+        "body": {
+          "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4",
+          "receiveExpiresAt": "2026-12-13T10:03:00Z"
+        }
+      },
+      "checks": [
+        {
+          "path": "issueId",
+          "value": "onc_2383f817a6d2486e80d44a470f1a63b4"
+        },
+        {
+          "path": "receiveExpiresAt",
+          "value": "2026-12-13T10:03:00Z",
+          "comparison": "instant"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-waiting",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-waiting"
+        },
+        "body": {
+          "status": "pending"
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": "pending"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-accepted",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-accepted"
+        },
+        "body": {
+          "status": "accepted",
+          "entryId": "ent_8f73321301c14f6a8a083c593ebff373"
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": "accepted"
+        },
+        {
+          "path": "entryId",
+          "value": "ent_8f73321301c14f6a8a083c593ebff373"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-replay",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-replay"
+        },
+        "body": {
+          "status": "accepted",
+          "entryId": "ent_8f73321301c14f6a8a083c593ebff373"
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": "accepted"
+        },
+        {
+          "path": "entryId",
+          "value": "ent_8f73321301c14f6a8a083c593ebff373"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-duplicate",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-duplicate"
+        },
+        "body": {
+          "status": "duplicate"
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": "duplicate"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-not-found",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_ffffffffffffffffffffffffffffffff"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-Request-Id": "poc-once-not-found"
+        },
+        "body": {
+          "defined": true,
+          "code": "NOT_FOUND",
+          "status": 404,
+          "message": "Request not found."
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "NOT_FOUND"
+        },
+        {
+          "path": "status",
+          "value": 404
+        },
+        {
+          "path": "message",
+          "value": "Request not found."
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-confirm-expired",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-once-confirm-expired"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "Confirmation expired.",
+          "data": {
+            "reason": "confirm_expired"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "message",
+          "value": "Confirmation expired."
+        },
+        {
+          "path": "data.reason",
+          "value": "confirm_expired"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-limited",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_99999999999999999999999999999999"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "X-Request-Id": "poc-once-limited",
+          "Retry-After": "5"
+        },
+        "body": {
+          "defined": true,
+          "code": "TOO_MANY_REQUESTS",
+          "status": 429,
+          "message": "Too many requests.",
+          "data": {
+            "limit": "perKey",
+            "policy": "key",
+            "retryAfterMs": 5000
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "TOO_MANY_REQUESTS"
+        },
+        {
+          "path": "status",
+          "value": 429
+        },
+        {
+          "path": "message",
+          "value": "Too many requests."
+        },
+        {
+          "path": "data.limit",
+          "value": "perKey"
+        },
+        {
+          "path": "data.policy",
+          "value": "key"
+        },
+        {
+          "path": "data.retryAfterMs",
+          "value": 5000
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-compose",
+      "operation": "textIssue",
+      "method": "POST",
+      "path": "/text/issue",
+      "query": {},
+      "request": {
+        "phoneNumber": "01000000000",
+        "purpose": "signup",
+        "idempotencyKey": "key-text-compose"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-text-compose"
+        },
+        "body": {
+          "issueId": "txt_d6c15811b61d4850bfd8de749ba43022",
+          "receiveExpiresAt": "2026-12-13T10:03:00Z",
+          "action": {
+            "type": "compose_text",
+            "destination": "<offline-example-only>",
+            "body": "K7P4-X9NM"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "issueId",
+          "value": "txt_d6c15811b61d4850bfd8de749ba43022"
+        },
+        {
+          "path": "receiveExpiresAt",
+          "value": "2026-12-13T10:03:00Z",
+          "comparison": "instant"
+        },
+        {
+          "path": "action.type",
+          "value": "compose_text"
+        },
+        {
+          "path": "action.destination",
+          "value": "<offline-example-only>"
+        },
+        {
+          "path": "action.body",
+          "value": "K7P4-X9NM"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-compose",
+      "operation": "onceIssue",
+      "method": "POST",
+      "path": "/once/issue",
+      "query": {},
+      "request": {
+        "campaignId": "welcome-2026",
+        "idempotencyKey": "key-once-compose"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-compose"
+        },
+        "body": {
+          "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4",
+          "receiveExpiresAt": "2026-12-13T10:03:00Z",
+          "action": {
+            "type": "compose_text",
+            "destination": "<offline-example-only>",
+            "body": "K7P4-X9NM-2QRT-W8AZ"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "issueId",
+          "value": "onc_2383f817a6d2486e80d44a470f1a63b4"
+        },
+        {
+          "path": "receiveExpiresAt",
+          "value": "2026-12-13T10:03:00Z",
+          "comparison": "instant"
+        },
+        {
+          "path": "action.type",
+          "value": "compose_text"
+        },
+        {
+          "path": "action.destination",
+          "value": "<offline-example-only>"
+        },
+        {
+          "path": "action.body",
+          "value": "K7P4-X9NM-2QRT-W8AZ"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-expired",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-text-expired"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "receive_expired"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "message",
+          "value": "The request cannot be completed."
+        },
+        {
+          "path": "data.reason",
+          "value": "receive_expired"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-key-conflict",
+      "operation": "textIssue",
+      "method": "POST",
+      "path": "/text/issue",
+      "query": {},
+      "request": {
+        "phoneNumber": "01000000000",
+        "purpose": "signup",
+        "idempotencyKey": "key-text-key-conflict"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-text-key-conflict"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "idempotency_conflict"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "message",
+          "value": "The request cannot be completed."
+        },
+        {
+          "path": "data.reason",
+          "value": "idempotency_conflict"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-key-conflict",
+      "operation": "onceIssue",
+      "method": "POST",
+      "path": "/once/issue",
+      "query": {},
+      "request": {
+        "idempotencyKey": "key-once-key-conflict",
+        "campaignId": "other"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-once-key-conflict"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "idempotency_conflict"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "message",
+          "value": "The request cannot be completed."
+        },
+        {
+          "path": "data.reason",
+          "value": "idempotency_conflict"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-receive-expired",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-once-receive-expired"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "receive_expired"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "message",
+          "value": "The request cannot be completed."
+        },
+        {
+          "path": "data.reason",
+          "value": "receive_expired"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-forbidden",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4"
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "X-Request-Id": "poc-once-forbidden"
+        },
+        "body": {
+          "defined": true,
+          "code": "FORBIDDEN",
+          "status": 403,
+          "message": "Forbidden."
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "FORBIDDEN"
+        },
+        {
+          "path": "status",
+          "value": 403
+        },
+        {
+          "path": "message",
+          "value": "Forbidden."
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-limited",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "X-Request-Id": "poc-text-limited",
+          "Retry-After": "5"
+        },
+        "body": {
+          "defined": true,
+          "code": "TOO_MANY_REQUESTS",
+          "status": 429,
+          "message": "Too many requests.",
+          "data": {
+            "limit": "perKey",
+            "policy": "key",
+            "retryAfterMs": 5000
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "TOO_MANY_REQUESTS"
+        },
+        {
+          "path": "status",
+          "value": 429
+        },
+        {
+          "path": "message",
+          "value": "Too many requests."
+        },
+        {
+          "path": "data.limit",
+          "value": "perKey"
+        },
+        {
+          "path": "data.policy",
+          "value": "key"
+        },
+        {
+          "path": "data.retryAfterMs",
+          "value": 5000
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-recovered",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-text-recovered"
+        },
+        "body": {
+          "verified": true
+        }
+      },
+      "checks": [
+        {
+          "path": "verified",
+          "value": true
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-confirm-expired",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-text-confirm-expired"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "confirm_expired"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "message",
+          "value": "The request cannot be completed."
+        },
+        {
+          "path": "data.reason",
+          "value": "confirm_expired"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-recovery-ended",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-Request-Id": "poc-text-recovery-ended"
+        },
+        "body": {
+          "defined": true,
+          "code": "NOT_FOUND",
+          "status": 404,
+          "message": "Request not found."
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "NOT_FOUND"
+        },
+        {
+          "path": "status",
+          "value": 404
+        },
+        {
+          "path": "message",
+          "value": "Request not found."
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-recovery-ended",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-Request-Id": "poc-once-recovery-ended"
+        },
+        "body": {
+          "defined": true,
+          "code": "NOT_FOUND",
+          "status": 404,
+          "message": "Request not found."
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "NOT_FOUND"
+        },
+        {
+          "path": "status",
+          "value": 404
+        },
+        {
+          "path": "message",
+          "value": "Request not found."
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "textIssue-insufficient",
+      "operation": "textIssue",
+      "method": "POST",
+      "path": "/text/issue",
+      "query": {},
+      "request": {
+        "phoneNumber": "01000000000",
+        "purpose": "signup",
+        "idempotencyKey": "key-text-issue-test"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-textIssue-insufficient"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "insufficient_balance"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "data.reason",
+          "value": "insufficient_balance"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "textVerify-insufficient",
+      "operation": "textVerify",
+      "method": "POST",
+      "path": "/text/verify",
+      "query": {},
+      "request": {
+        "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-textVerify-insufficient"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "insufficient_balance"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "data.reason",
+          "value": "insufficient_balance"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "onceIssue-insufficient",
+      "operation": "onceIssue",
+      "method": "POST",
+      "path": "/once/issue",
+      "query": {},
+      "request": {
+        "idempotencyKey": "key-once-issue-test"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-onceIssue-insufficient"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "insufficient_balance"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "data.reason",
+          "value": "insufficient_balance"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "onceConfirm-insufficient",
+      "operation": "onceConfirm",
+      "method": "POST",
+      "path": "/once/confirm",
+      "query": {},
+      "request": {
+        "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "poc-onceConfirm-insufficient"
+        },
+        "body": {
+          "defined": true,
+          "code": "CONFLICT",
+          "status": 409,
+          "message": "The request cannot be completed.",
+          "data": {
+            "reason": "insufficient_balance"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "status",
+          "value": 409
+        },
+        {
+          "path": "code",
+          "value": "CONFLICT"
+        },
+        {
+          "path": "data.reason",
+          "value": "insufficient_balance"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-deadline",
+      "operation": "onceIssue",
+      "method": "POST",
+      "path": "/once/issue",
+      "query": {},
+      "request": {
+        "idempotencyKey": "key-once-issue-test",
+        "campaignId": "long",
+        "endsAt": "2027-01-01T00:00:00Z"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "poc-once-issue-test"
+        },
+        "body": {
+          "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4",
+          "receiveExpiresAt": "2026-12-13T10:03:00Z",
+          "action": {
+            "type": "simulate"
+          }
+        }
+      },
+      "checks": [
+        {
+          "path": "issueId",
+          "value": "onc_2383f817a6d2486e80d44a470f1a63b4"
+        },
+        {
+          "path": "receiveExpiresAt",
+          "value": "2026-12-13T10:03:00Z",
+          "comparison": "instant"
+        },
+        {
+          "path": "action.type",
+          "value": "simulate"
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "text-issue-gone",
+      "operation": "textIssue",
+      "method": "POST",
+      "path": "/text/issue",
+      "query": {},
+      "request": {
+        "phoneNumber": "01000000000",
+        "purpose": "signup",
+        "idempotencyKey": "key-text-issue-gone"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-Request-Id": "poc-text-issue-gone"
+        },
+        "body": {
+          "defined": true,
+          "code": "NOT_FOUND",
+          "status": 404,
+          "message": "Request not found."
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "NOT_FOUND"
+        },
+        {
+          "path": "status",
+          "value": 404
+        },
+        {
+          "path": "message",
+          "value": "Request not found."
+        }
+      ],
+      "requestCount": 1
+    },
+    {
+      "id": "once-issue-gone",
+      "operation": "onceIssue",
+      "method": "POST",
+      "path": "/once/issue",
+      "query": {},
+      "request": {
+        "idempotencyKey": "key-once-issue-gone",
+        "campaignId": "other"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-Request-Id": "poc-once-issue-gone"
+        },
+        "body": {
+          "defined": true,
+          "code": "NOT_FOUND",
+          "status": 404,
+          "message": "Request not found."
+        }
+      },
+      "checks": [
+        {
+          "path": "defined",
+          "value": true
+        },
+        {
+          "path": "code",
+          "value": "NOT_FOUND"
+        },
+        {
+          "path": "status",
+          "value": 404
+        },
+        {
+          "path": "message",
+          "value": "Request not found."
+        }
+      ],
+      "requestCount": 1
     }
   ]
 }

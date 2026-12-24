@@ -26,6 +26,11 @@ such as `expiresAt` and `verifiedAt` are RFC 3339 strings. The client provides `
 Pass the API's JSON property names in inputs and queries. Preserve phone numbers
 and verification codes as strings. Cursor pages are requested with `issues({cursor})`.
 
+Text and Once: `text.issue(input)`, `text.verify({issueId})`, `once.issue(input)`
+and `once.confirm({issueId})`. They need a live `sk_` key with their own scopes and
+have no test mode. Both `issue` methods also require `idempotencyKey`. See
+[Text and Once](../README.md#text-and-once).
+
 `issue` requires a nonempty ASCII `idempotencyKey` of up to 128 characters.
 The client trims surrounding whitespace and sends the same key in body and
 header. Reuse the key when checking an uncertain operation; do not invent a new

@@ -8,6 +8,10 @@ import 'package:microsoft_kiota_abstractions/microsoft_kiota_abstractions.dart';
 import 'package:microsoft_kiota_serialization_json/microsoft_kiota_serialization_json.dart';
 import 'generated/k_otp_api_client.dart';
 import 'generated/issue/issue_post_request_body.dart';
+import 'generated/models/text_issue_input.dart';
+import 'generated/models/text_verify_input.dart';
+import 'generated/models/once_issue_input.dart';
+import 'generated/models/once_confirm_input.dart';
 import 'generated/verify/verify_post_request_body.dart';
 import 'generated/issues/get_verification_status_query_parameter_type.dart';
 import 'generated/creditLedger/get_entry_type_query_parameter_type.dart';
@@ -115,6 +119,22 @@ class KotpClient {
     Map<String, dynamic> input, {
     RequestOptions options = const RequestOptions(),
   }) => _send('issue', input, {}, '', options);
+  Future<Object?> textIssue(
+    Map<String, dynamic> input, {
+    RequestOptions options = const RequestOptions(),
+  }) => _send('textIssue', input, {}, '', options);
+  Future<Object?> textVerify(
+    Map<String, dynamic> input, {
+    RequestOptions options = const RequestOptions(),
+  }) => _send('textVerify', input, {}, '', options);
+  Future<Object?> onceIssue(
+    Map<String, dynamic> input, {
+    RequestOptions options = const RequestOptions(),
+  }) => _send('onceIssue', input, {}, '', options);
+  Future<Object?> onceConfirm(
+    Map<String, dynamic> input, {
+    RequestOptions options = const RequestOptions(),
+  }) => _send('onceConfirm', input, {}, '', options);
   Future<Object?> verify(
     Map<String, dynamic> input, {
     RequestOptions options = const RequestOptions(),
@@ -177,9 +197,10 @@ class KotpClient {
     final key = input['idempotencyKey'] is String
         ? (input['idempotencyKey'] as String).trim()
         : '';
-    if (operation == 'issue') {
+    if (const {'issue', 'onceIssue', 'textIssue'}.contains(operation)) {
       if (!RegExp(r'^[!-~]{1,128}$').hasMatch(key))
         throw ArgumentError('Invalid issue idempotency key before HTTP');
+      input['idempotencyKey'] = key;
       headers['Idempotency-Key'] = key;
     }
     void configure<T extends AbstractQueryParameters>(
@@ -197,6 +218,26 @@ class KotpClient {
             IssuePostRequestBody.createFromDiscriminatorValue,
           )..idempotencyKey = key;
           return _api.issue.postAsync(body, configure);
+        case 'textIssue':
+          return _api.text.issue.postAsync(
+            _model(input, TextIssueInput.createFromDiscriminatorValue),
+            configure,
+          );
+        case 'textVerify':
+          return _api.text.verify.postAsync(
+            _model(input, TextVerifyInput.createFromDiscriminatorValue),
+            configure,
+          );
+        case 'onceIssue':
+          return _api.once.issue.postAsync(
+            _model(input, OnceIssueInput.createFromDiscriminatorValue),
+            configure,
+          );
+        case 'onceConfirm':
+          return _api.once.confirm.postAsync(
+            _model(input, OnceConfirmInput.createFromDiscriminatorValue),
+            configure,
+          );
         case 'verify':
           return _api.verify.postAsync(
             _model(input, VerifyPostRequestBody.createFromDiscriminatorValue),

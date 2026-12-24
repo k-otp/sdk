@@ -11,6 +11,10 @@ foreach(var raw in fixture["cases"]!.AsArray()) {
     try {
         observation["response"] = test["operation"]!.GetValue<string>() switch {
             "issue" => await client.IssueAsync(test["request"]!.AsObject(), options),
+            "textIssue" => await client.TextIssueAsync(test["request"]!.AsObject(), options),
+            "textVerify" => await client.TextVerifyAsync(test["request"]!.AsObject(), options),
+            "onceIssue" => await client.OnceIssueAsync(test["request"]!.AsObject(), options),
+            "onceConfirm" => await client.OnceConfirmAsync(test["request"]!.AsObject(), options),
             "verify" => await client.VerifyAsync(test["request"]!.AsObject(), options),
             "status" => await client.StatusAsync(query["issueId"]!.GetValue<string>(), options),
             "issues" => await client.IssuesAsync(query, options),

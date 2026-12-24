@@ -29,7 +29,7 @@ function serializeModel($value) {
 function config(string $name, array $test, $query = null) {
     $class = 'KOtp\\Sdk\\Generated\\' . $name;
     $headers = ['X-Poc-Case' => $test['id']];
-    if ($test['operation'] === 'issue') {
+    if (in_array($test['operation'], ['issue','onceIssue','textIssue'], true)) {
         $headers['Idempotency-Key'] = trim($test['request']['idempotencyKey'] ?? '');
     }
     $value = new $class($headers);
@@ -39,6 +39,10 @@ function config(string $name, array $test, $query = null) {
 function callClient(KOtpApiClient $client, array $test) {
     $query = $test['query'];
     switch ($test['operation']) {
+        case 'textIssue': return $client->text()->issue()->post(model($test['request'], \KOtp\Sdk\Generated\Models\TextIssueInput::class), config('Text\\Issue\\IssueRequestBuilderPostRequestConfiguration', $test))->wait();
+        case 'textVerify': return $client->text()->verify()->post(model($test['request'], \KOtp\Sdk\Generated\Models\TextVerifyInput::class), config('Text\\Verify\\VerifyRequestBuilderPostRequestConfiguration', $test))->wait();
+        case 'onceIssue': return $client->once()->issue()->post(model($test['request'], \KOtp\Sdk\Generated\Models\OnceIssueInput::class), config('Once\\Issue\\IssueRequestBuilderPostRequestConfiguration', $test))->wait();
+        case 'onceConfirm': return $client->once()->confirm()->post(model($test['request'], \KOtp\Sdk\Generated\Models\OnceConfirmInput::class), config('Once\\Confirm\\ConfirmRequestBuilderPostRequestConfiguration', $test))->wait();
         case 'issue':
             $input = $test['request'];
             $key = trim($input['idempotencyKey'] ?? '');

@@ -21,6 +21,11 @@ Methods: `issue(input)`, `verify(input)`, `status(issue_id)`, `issues(query)`,
 accept `limit`, `cursor`, `createdFrom`, `createdTo`, and `verificationStatus`
 for issues or `entryType` for credit entries. Dates are ISO 8601 strings.
 
+Text and Once (since 0.3.0): `text_issue(input)`, `text_verify(input)`, `once_issue(input)`,
+`once_confirm(input)`. They need a live `sk_` key with
+their own scopes and have no test mode. `text_issue` and `once_issue` also require
+`idempotencyKey`. See [Text and Once](../README.md#text-and-once).
+
 `issue` requires `idempotencyKey`: trimmed nonempty ASCII, at most 128 characters.
 The same key is sent in header and body. Phone numbers and verification codes
 remain strings. Automatic retries are disabled. `issue(..., retry503=True)`

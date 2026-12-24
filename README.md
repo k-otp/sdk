@@ -10,7 +10,7 @@ subpath per use:
 | Import | Use it for |
 | --- | --- |
 | [`@k-otp/sdk`](./packages/sdk/README.md) (= `@k-otp/sdk/core`) | `issue` / `verify` from browsers (`pk_` key), SSR and edge. Framework-agnostic. |
-| [`@k-otp/sdk/server`](./docs/reference/server.md) | Every public `/v1` operation (status, history, ledger, balance, templates) from Node.js, Bun, Deno or Workers with an `sk_` key. Credit is one wallet per organization (API 1.4.0). Never bundled for browsers. |
+| [`@k-otp/sdk/server`](./docs/reference/server.md) | Every public `/v1` operation (status, history, ledger, balance, templates, [Text and Once](#text-and-once)) from Node.js, Bun, Deno or Workers with an `sk_` key. Credit is one wallet per organization (API 1.4.0). Never bundled for browsers. |
 | [`@k-otp/sdk/react`](./docs/reference/react.md) | React 18/19 hooks: `OtpProvider`, `useOtpIssue`, `useOtpVerify`, `useOtpFlow` (resend cooldown + idempotency keys). |
 | [`@k-otp/sdk/vue`](./docs/reference/vue.md) | Vue 3 plugin and composables: `createOtpPlugin`, `useOtp`, `useOtpFlow`. |
 | [`@k-otp/sdk/svelte`](./docs/reference/svelte.md) | Svelte 4/5 stores: `createOtpStores`, flow store, `use:otpForm`. |
@@ -69,10 +69,38 @@ Static site:
 </script>
 ```
 
+## Text and Once
+
+With these two the person texts you, and the API checks the sending number.
+No code is sent to them.
+
+- **Text** checks a Korean mobile number at sign-up.
+- **Once** accepts one entry per mobile number in a campaign. You never ask for the number.
+
+```ts
+import { createIdempotencyKey, createOtpServerClient } from "@k-otp/sdk/server";
+
+const otp = createOtpServerClient({ apiKey: process.env.K_OTP_SECRET_KEY! }); // live sk_ key
+
+const { issueId, action } = await otp.text.issue({
+  phoneNumber: "01012345678",
+  purpose: "signup",
+  idempotencyKey: createIdempotencyKey("signup"), // persist & reuse on retries
+});
+// Show action.destination and action.body: the person sends exactly that text.
+
+const { verified } = await otp.text.verify({ issueId }); // when they say it is sent; never poll
+```
+
+Both run on your server with a live `sk_` key and their own scopes. They have
+no test mode and use a prepaid balance separate from credits. Neither is
+real-name verification. See the
+[server reference](./docs/reference/server.md#text-and-once).
+
 ## Test mode
 
 `pk_test_`/`sk_test_` keys (API 1.9.0+) never send a message and never use
-credits. They only accept test phone numbers, whose last two digits pick a
+credits (Text and Once do not accept them). They only accept test phone numbers, whose last two digits pick a
 deterministic scenario (delivered, failed, expired, 429, 402, 503, ...), and
 every test issue verifies with `000000`:
 

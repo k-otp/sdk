@@ -167,7 +167,7 @@ const table = [
 ]
   .map((row) => `| ${row.join(" | ")} |`)
   .join("\n");
-const markdown = `# Kiota PoC evidence\n\nAll eight SDK languages and the Kotlin/JVM overlay consumer must pass actual contracts. CI also asserts exact reviewed raw/HTTP/comparison regressions; their SDK compatibility stages remain failed.\n\n${table}\n\nStage success only covers that stage. Missing artifacts never reuse prior runs.\n\n${results
+const markdown = `# Kiota PoC evidence\n\nRaw, overlay and installed SDKs must pass all cases in nine languages without exemptions. HTTP writer diagnostics are separate from the executable HTTP checks.\n\n${table}\n\nStage success only covers that stage. Missing artifacts never reuse prior runs.\n\n${results
   .filter((r) => r.blockers.length)
   .map((r) => `- ${r.target}/${r.inputVariant}: ${r.blockers.join("; ")}`)
   .join("\n")}\n\n## CI validation\n\n${results
@@ -187,25 +187,30 @@ if (process.env.GITHUB_STEP_SUMMARY)
   await Bun.write(process.env.GITHUB_STEP_SUMMARY, markdown + previewSection);
 console.log(table);
 if (process.argv.includes("--gate")) {
+  const { verifyExamples } = await import("./kiota-http");
+  await verifyExamples("raw");
+  await verifyExamples("overlay");
   process.exitCode =
     validations.every((verdict) => verdict.validationPassed) &&
     previews.every((row) => (row.validation as { passed: boolean }).passed) &&
     results.some((row) => row.target === "ExistingTypeScript") &&
     config.targets
       .filter((t) => t.required)
-      .every((t) => {
-        const r = results.find(
-          (r) => r.target === t.target && r.inputVariant === "overlay",
-        );
-        return [
-          "generation",
-          "buildOrLoad",
-          "wireContract",
-          "packageConsumer",
-          "reproducibility",
-          ...(t.target === "Kotlin" ? ["kotlinInterop"] : []),
-        ].every((key) => r?.[key as Stage].status === "passed");
-      })
+      .every((t) =>
+        ["raw", "overlay"].every((variant) => {
+          const r = results.find(
+            (r) => r.target === t.target && r.inputVariant === variant,
+          );
+          return [
+            "generation",
+            "buildOrLoad",
+            "wireContract",
+            "packageConsumer",
+            "reproducibility",
+            ...(t.target === "Kotlin" ? ["kotlinInterop"] : []),
+          ].every((key) => r?.[key as Stage].status === "passed");
+        }),
+      )
       ? 0
       : 1;
 }

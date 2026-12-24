@@ -22,6 +22,12 @@ import type {
 } from "../core";
 import { otpServerContract } from "../core/contract";
 import { createOtpTransport, issueWith, verifyWith } from "../core/internal";
+import {
+  createInboundOperations,
+  type InboundOperations,
+  rejectInboundIssueId,
+} from "./inbound";
+import { createServerLink } from "./json-link";
 import { type PaginateOptions, paginate } from "./pagination";
 
 export type OtpServerClientOptions = OtpTransportOptions & {
@@ -34,7 +40,7 @@ export type OtpServerClientOptions = OtpTransportOptions & {
 
 export type OtpListOptions = OtpRequestOptions & PaginateOptions;
 
-export type OtpServerClient = {
+export type OtpServerClient = InboundOperations & {
   /** `POST /v1/issue`. Requires `input.idempotencyKey`. */
   issue: (
     input: IssueInput,
@@ -116,6 +122,7 @@ export const createOtpServerClient = (
     );
   }
   const transport = createOtpTransport(otpServerContract, options, {
+    createLink: createServerLink,
     validateApiKey: assertSecretKey,
   });
   const { client, call } = transport;
@@ -135,10 +142,13 @@ export const createOtpServerClient = (
     );
 
   return {
+    ...createInboundOperations(transport),
     issue: (input, requestOptions) =>
       issueWith(transport, input, requestOptions),
-    verify: (input, requestOptions) =>
-      verifyWith(transport, input, requestOptions),
+    verify: async (input, requestOptions) => {
+      rejectInboundIssueId(input);
+      return verifyWith(transport, input, requestOptions);
+    },
     getStatus: (input, requestOptions) =>
       call("status", (o) => client.status(input, o), requestOptions),
     listIssues,

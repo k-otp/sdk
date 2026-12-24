@@ -60,6 +60,10 @@ static async Task<JsonNode?> Serialize(IParsable? value) {
 static async Task<IParsable?> Call(KOtpApiClient client, JsonObject test, CancellationToken cancel) {
     var id = test["id"]!.GetValue<string>(); var query = test["query"]!.AsObject();
     switch(test["operation"]!.GetValue<string>()) {
+        case "textIssue": return await client.Text.Issue.PostAsync(await Model(test["request"]!,KOtp.Sdk.Generated.Models.TextIssueInput.CreateFromDiscriminatorValue),c => {c.Headers.Add("X-Poc-Case",id);c.Headers.Add("Idempotency-Key",test["request"]!["idempotencyKey"]!.GetValue<string>());},cancel);
+        case "textVerify": return await client.Text.Verify.PostAsync(await Model(test["request"]!,KOtp.Sdk.Generated.Models.TextVerifyInput.CreateFromDiscriminatorValue),c => {c.Headers.Add("X-Poc-Case",id);},cancel);
+        case "onceIssue": return await client.Once.Issue.PostAsync(await Model(test["request"]!,KOtp.Sdk.Generated.Models.OnceIssueInput.CreateFromDiscriminatorValue),c => {c.Headers.Add("X-Poc-Case",id);c.Headers.Add("Idempotency-Key",test["request"]!["idempotencyKey"]!.GetValue<string>());},cancel);
+        case "onceConfirm": return await client.Once.Confirm.PostAsync(await Model(test["request"]!,KOtp.Sdk.Generated.Models.OnceConfirmInput.CreateFromDiscriminatorValue),c => {c.Headers.Add("X-Poc-Case",id);},cancel);
         case "issue": {
             var input = test["request"]!.DeepClone().AsObject();
             var key = input["idempotencyKey"]?.GetValue<string>().Trim() ?? "";

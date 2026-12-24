@@ -1,8 +1,8 @@
 {
   "info": {
     "title": "k-otp API",
-    "version": "2.5.0",
-    "description": "OTP issue, verify, status, dashboard history, wallet balance/ledger, and template API.\n\n**Authentication.** Send `Authorization: Bearer <key>`. `pk_` public keys are for browsers and only work on\n`POST /issue` and `POST /verify` with an exact-match `Origin`; `sk_` secret keys are server-side only.\nSee the `publicKey` / `secretKey` security schemes and each operation's `x-required-scopes`.\n\n**Test mode.** `pk_test_`/`sk_test_` keys use the same security schemes; the prefix selects test mode. Test keys never send a message and never use\ncredits: they only accept test phone numbers, simulate delivery from a fixed scenario table (see `POST /issue`), and their data never mixes with live data.\nResponses of issue, verify, status, issues and balance carry `mode` (`live` or `test`).\n\n**Errors.** Non-2xx responses use the envelope `{ defined, code, status, message, data? }`.\n\n**Rate limits.** `POST /issue` and `POST /verify` enforce the API key's rate-limit policy, a platform default for `pk_` keys and a platform ceiling.\nAn exceeded limit returns 429 `TOO_MANY_REQUESTS` with a `Retry-After` header (seconds) and `data.retryAfterMs`.\n\n**Request id.** Every response carries `X-Request-Id` (also exposed to allowed browser origins via CORS).\nA request `X-Request-Id` matching `^[A-Za-z0-9._:-]{8,128}$` is echoed; otherwise the API generates one.\nQuote it when contacting support."
+    "version": "2.6.0",
+    "description": "OTP issue, verify, status, dashboard history, wallet balance/ledger, and template API.\n\n**Authentication.** Send `Authorization: Bearer <key>`. `pk_` public keys are for browsers and only work on\n`POST /issue` and `POST /verify` with an exact-match `Origin`; `sk_` secret keys are server-side only.\nSee the `publicKey` / `secretKey` security schemes and each operation's `x-required-scopes`.\n\n**Test mode.** `pk_test_`/`sk_test_` keys use the same security schemes; the prefix selects test mode. Test keys never send a message and never use\ncredits: they only accept test phone numbers, simulate delivery from a fixed scenario table (see `POST /issue`), and their data never mixes with live data.\nResponses of issue, verify, status, issues and balance carry `mode` (`live` or `test`).\n\n**Errors.** Non-2xx responses use the envelope `{ defined, code, status, message, data? }`.\n\n**Rate limits.** `POST /issue` and `POST /verify` enforce the API key's rate-limit policy, a platform default for `pk_` keys and a platform ceiling.\nAn exceeded limit returns 429 `TOO_MANY_REQUESTS` with a `Retry-After` header (seconds) and `data.retryAfterMs`.\n\n**Request id.** Every response carries `X-Request-Id` (also exposed to allowed browser origins via CORS).\nA request `X-Request-Id` matching `^[A-Za-z0-9._:-]{8,128}$` is echoed; otherwise the API generates one.\nQuote it when contacting support.\n\n**Text and Once.** `POST /text/issue`, `/text/verify`, `/once/issue` and `/once/confirm` check a text message that the user sends, instead of sending a code.\nThey accept only live `sk_` keys that hold their own scopes, have no test mode, and spend a prepaid balance of their own that is separate from the credit wallet."
   },
   "servers": [
     {
@@ -1224,6 +1224,305 @@
           "type"
         ],
         "description": "Definition of one template variable."
+      },
+      "OnceIssueInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "campaignId": {
+                "type": "string",
+                "description": "Case-sensitive activity ID scoped to the authenticated app. Reuse it for all participants in the activity. Omit it for the rolling default group. Never include personal information.",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-zA-Z0-9_-]+$",
+                "example": "welcome-2026"
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "description": "Optional body copy of the required Idempotency-Key header. If present, the two values must match.",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[!-~]+$",
+                "example": "attempt-001"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "campaignId": {
+                "type": "string",
+                "description": "Case-sensitive activity ID scoped to the authenticated app. Reuse it for all participants in the activity. Omit it for the rolling default group. Never include personal information.",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-zA-Z0-9_-]+$",
+                "example": "welcome-2026"
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "description": "Optional body copy of the required Idempotency-Key header. If present, the two values must match.",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[!-~]+$",
+                "example": "attempt-001"
+              },
+              "endsAt": {
+                "type": "string",
+                "description": "Optional UTC deadline, exclusive. Requires campaignId. The first committed issue pins the rule. Use the same deadline on every subsequent issue, or always omit it. It can be at most 365 days after the issue.",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,3})?Z$",
+                "example": "2027-03-01T00:00:00Z"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "campaignId",
+              "endsAt"
+            ]
+          }
+        ]
+      },
+      "TextIssueInput": {
+        "type": "object",
+        "properties": {
+          "phoneNumber": {
+            "type": "string",
+            "description": "Expected Korean mobile number, 010 followed by eight digits. Test numbers (010000000xx) are refused.",
+            "pattern": "^010[0-9]{8}$",
+            "example": "01012345678"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "The first release supports signup only.",
+            "enum": [
+              "signup"
+            ],
+            "example": "signup"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Optional body copy of the required Idempotency-Key header. If present, the two values must match.",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[!-~]+$",
+            "example": "attempt-001"
+          }
+        },
+        "required": [
+          "phoneNumber",
+          "purpose"
+        ],
+        "additionalProperties": false
+      },
+      "ComposeTextAction": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "compose_text"
+          },
+          "destination": {
+            "type": "string",
+            "description": "Configured receiving line. Never log the number or the SMS URL.",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "body": {
+            "type": "string",
+            "description": "Send only this exact code, including hyphens. Show the approved service name and purpose separately before opening the composer. A short-lived one-time token identifies the request. Never log this string.",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "destination",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "SimulateTextAction": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "simulate"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "Reserved. The live API never returns it."
+      },
+      "TextToVerifyAction": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ComposeTextAction"
+          },
+          {
+            "$ref": "#/components/schemas/SimulateTextAction"
+          }
+        ],
+        "description": "Always compose_text. Open a message draft only on a user action. The simulate action is reserved and never returned by the live API. Do not send another message when a replay omits action."
+      },
+      "OnceIssueOutput": {
+        "type": "object",
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority.",
+            "pattern": "^onc_[a-f0-9]{32}$",
+            "example": "onc_2383f817a6d2486e80d44a470f1a63b4"
+          },
+          "receiveExpiresAt": {
+            "type": "string",
+            "description": "The earlier of 180 seconds after issue and the optional campaign deadline. Both receipt and first confirmation must occur before the campaign deadline.",
+            "format": "date-time"
+          },
+          "action": {
+            "$ref": "#/components/schemas/TextToVerifyAction"
+          }
+        },
+        "required": [
+          "issueId",
+          "receiveExpiresAt"
+        ],
+        "additionalProperties": false,
+        "description": "The initial response contains an action. A replay after matching or expiry omits the action."
+      },
+      "TextIssueOutput": {
+        "type": "object",
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority.",
+            "pattern": "^txt_[a-f0-9]{32}$",
+            "example": "txt_d6c15811b61d4850bfd8de749ba43022"
+          },
+          "receiveExpiresAt": {
+            "type": "string",
+            "description": "Exclusive deadline for the first valid message, 180 seconds after issuance. A match starts a separate 600-second confirmation window.",
+            "format": "date-time"
+          },
+          "action": {
+            "$ref": "#/components/schemas/TextToVerifyAction"
+          }
+        },
+        "required": [
+          "issueId",
+          "receiveExpiresAt"
+        ],
+        "additionalProperties": false,
+        "description": "The initial response contains an action. A replay after matching or expiry omits the action."
+      },
+      "OnceConfirmInput": {
+        "type": "object",
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority.",
+            "pattern": "^onc_[a-f0-9]{32}$",
+            "example": "onc_2383f817a6d2486e80d44a470f1a63b4"
+          }
+        },
+        "required": [
+          "issueId"
+        ],
+        "additionalProperties": false
+      },
+      "TextVerifyInput": {
+        "type": "object",
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority.",
+            "pattern": "^txt_[a-f0-9]{32}$",
+            "example": "txt_d6c15811b61d4850bfd8de749ba43022"
+          }
+        },
+        "required": [
+          "issueId"
+        ],
+        "additionalProperties": false
+      },
+      "TextVerifyOutput": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "description": "False while waiting. True after explicit verification within 600 seconds of matching, including recovery for 24 hours after first success. Retrying cannot authorize a second signup."
+          }
+        },
+        "required": [
+          "verified"
+        ],
+        "additionalProperties": false
+      },
+      "OncePendingResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "pending",
+            "description": "The SMS has not matched. No participation has been recorded."
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "OnceDuplicateResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "duplicate",
+            "description": "This mobile number already has an accepted entry in the same group within the restriction period."
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "description": "A different request for this mobile number was accepted in the same app and group during the active restriction period."
+      },
+      "OnceAcceptedResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "accepted",
+            "description": "This request registered the number. Recovery of this same request returns the same entry ID."
+          },
+          "entryId": {
+            "type": "string",
+            "description": "Receipt for this entry. Use it as a unique key for application storage and benefit delivery.",
+            "pattern": "^ent_[a-f0-9]{32}$",
+            "example": "ent_8f73321301c14f6a8a083c593ebff373"
+          }
+        },
+        "required": [
+          "status",
+          "entryId"
+        ],
+        "additionalProperties": false
+      },
+      "OnceConfirmOutput": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/OncePendingResult"
+          },
+          {
+            "$ref": "#/components/schemas/OnceAcceptedResult"
+          },
+          {
+            "$ref": "#/components/schemas/OnceDuplicateResult"
+          }
+        ],
+        "description": "Pending is temporary. Replay the first accepted or duplicate result for 24 hours from the initial decision. Only accepted carries an entryId."
       }
     },
     "headers": {
@@ -7319,6 +7618,3205 @@
           "arguments": {
             "templateId": {
               "description": "Template id from `list_templates`."
+            }
+          }
+        }
+      }
+    },
+    "/text/issue": {
+      "post": {
+        "tags": [
+          "otp"
+        ],
+        "operationId": "otp.textIssue",
+        "summary": "Request a text for mobile number verification",
+        "description": "Bind the request to an expected mobile number for signup. The participant sends a text to the given destination. The server does not send an outbound message.\n\nUse this for sign-up. Do not use it to sign someone in, reset a password or approve a payment: a text proves which number sent it, not that its owner understood which service asked. Show your service name and purpose next to the code, and tell people never to text a code they received anywhere else.\n\nReuse one Idempotency-Key with identical input per attempt. A conflicting payload produces 409. Only the first eligible text within 180 seconds can match. Submit text.verify within 600 seconds after the match. Matching alone never completes verification.\n\nLive only. Call it from your server with a live `sk_` key that has the `otp:text:issue` scope, for an app with an approved service name. This operation has no test mode: test keys are refused with 403.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "otp:text:issue"
+        ],
+        "x-accepted-scopes": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "One key per issuance attempt. Use the identical key for recovery.",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$",
+              "example": "attempt-001"
+            },
+            "description": "Required. Use 1 to 128 visible ASCII characters. Reuse the same value for every retry of one attempt."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextIssueInput"
+              },
+              "example": {
+                "phoneNumber": "01012345678",
+                "purpose": "signup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The first response includes action. A replay after a match or expiry may omit action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextIssueOutput"
+                },
+                "examples": {
+                  "recoveredAfterMatch": {
+                    "value": {
+                      "issueId": "txt_d6c15811b61d4850bfd8de749ba43022",
+                      "receiveExpiresAt": "2026-12-13T10:03:00Z"
+                    }
+                  },
+                  "composeExample": {
+                    "summary": "Offline, non-dialable example. No real recipient.",
+                    "value": {
+                      "issueId": "txt_d6c15811b61d4850bfd8de749ba43022",
+                      "receiveExpiresAt": "2026-12-13T10:03:00Z",
+                      "action": {
+                        "type": "compose_text",
+                        "destination": "<offline-example-only>",
+                        "body": "K7P4-X9NM"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: Invalid fields or a missing or mismatched issuance key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: Missing, invalid, expired or revoked key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. The app also needs an approved service name. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: The attempt behind this idempotency key is no longer available to this app. Start a new attempt with a new key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "example": {
+                  "defined": true,
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "message": "Request not found."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT: data.reason is one of idempotency_conflict, insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Stable reason code for this operation.",
+                              "enum": [
+                                "idempotency_conflict",
+                                "insufficient_balance"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "idempotency_conflict": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "idempotency_conflict"
+                      }
+                    }
+                  },
+                  "insufficient_balance": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "insufficient_balance"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_REQUESTS: data.limit names the rule, such as perApp or perKey. Respect Retry-After in seconds and data.retryAfterMs in milliseconds. Never start automatic polling.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "TOO_MANY_REQUESTS"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "limit": {
+                              "type": "string",
+                              "description": "Rule that rejected the request, for example perApp, perKey or perIssue."
+                            },
+                            "policy": {
+                              "type": "string",
+                              "description": "Source of the limit.",
+                              "enum": [
+                                "key",
+                                "platform"
+                              ]
+                            },
+                            "retryAfterMs": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "limit",
+                            "policy",
+                            "retryAfterMs"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "example": {
+                  "defined": true,
+                  "code": "TOO_MANY_REQUESTS",
+                  "status": 429,
+                  "message": "Too many requests.",
+                  "data": {
+                    "limit": "perKey",
+                    "policy": "key",
+                    "retryAfterMs": 5000
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_SERVER_ERROR: Unexpected error. Do not create a second attempt to recover.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "INTERNAL_SERVER_ERROR"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: Wait for Retry-After seconds, then repeat the request with the same idempotency key and input. With data.reason service_paused we are not accepting requests for now and this call changed nothing. Without it the outcome may be unknown.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before repeating the request.",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "SERVICE_UNAVAILABLE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Present only while requests are paused.",
+                              "enum": [
+                                "service_paused"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "service_paused": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable.",
+                      "data": {
+                        "reason": "service_paused"
+                      }
+                    }
+                  },
+                  "unknown_outcome": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/text/verify": {
+      "post": {
+        "tags": [
+          "otp"
+        ],
+        "operationId": "otp.textVerify",
+        "summary": "Verify the expected mobile number",
+        "description": "Use the issueId saved by the initiating server for this signup. A valid message from the expected sender must match within 180 seconds of issuance. The first call after a match finalizes verification only before matchedAt + 600 seconds. No match yet returns verified=false and does not consume the request. Expiry before finalization returns 409.\n\nThe first success durably records verified=true. Authorize every call. Replay that result for this same request for 24 hours starting at initial finalization. Retries never refresh the window, grant a new signup, or add a second billable event. At or after the recovery deadline, return the same 404 as for an inaccessible request. A successful response is bound to the original attempt.\n\n409 insufficient_balance. If the balance runs out before completion, top up and retry the same issueId within its original deadline. Only the first successful verification or accepted entry consumes one unit.",
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "otp:text:verify"
+        ],
+        "x-accepted-scopes": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextVerifyInput"
+              },
+              "example": {
+                "issueId": "txt_d6c15811b61d4850bfd8de749ba43022"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "False is a temporary wait. True is a first success or recovery of that same success for up to 24 hours. Consume the signup result once per attempt.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextVerifyOutput"
+                },
+                "examples": {
+                  "pending": {
+                    "value": {
+                      "verified": false
+                    }
+                  },
+                  "verified": {
+                    "value": {
+                      "verified": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: Invalid input. Supply only the request ID for the intended operation.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: Missing, invalid, expired or revoked key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: No accessible request. Terminal results expire 24 hours after the initial decision. Unconfirmed expiry errors are retained for 24 hours from the missed deadline. Unrelated applications receive the same response.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "notAccessible": {
+                    "value": {
+                      "defined": true,
+                      "code": "NOT_FOUND",
+                      "status": 404,
+                      "message": "Request not found."
+                    }
+                  },
+                  "recoveryEnded": {
+                    "value": {
+                      "defined": true,
+                      "code": "NOT_FOUND",
+                      "status": 404,
+                      "message": "Request not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT: data.reason is one of receive_expired, confirm_expired, insufficient_balance. If the balance runs out before completion, top up and retry the same issueId within its original deadline. Only the first successful verification or accepted entry consumes one unit.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Stable reason code for this operation.",
+                              "enum": [
+                                "receive_expired",
+                                "confirm_expired",
+                                "insufficient_balance"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "receive_expired": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "receive_expired"
+                      }
+                    }
+                  },
+                  "confirm_expired": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "confirm_expired"
+                      }
+                    }
+                  },
+                  "insufficient_balance": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "insufficient_balance"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_REQUESTS: data.limit names the rule, such as perKey or perIssue. Respect Retry-After in seconds and data.retryAfterMs in milliseconds. Never start automatic polling.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "TOO_MANY_REQUESTS"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "limit": {
+                              "type": "string",
+                              "description": "Rule that rejected the request, for example perApp, perKey or perIssue."
+                            },
+                            "policy": {
+                              "type": "string",
+                              "description": "Source of the limit.",
+                              "enum": [
+                                "key",
+                                "platform"
+                              ]
+                            },
+                            "retryAfterMs": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "limit",
+                            "policy",
+                            "retryAfterMs"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "example": {
+                  "defined": true,
+                  "code": "TOO_MANY_REQUESTS",
+                  "status": 429,
+                  "message": "Too many requests.",
+                  "data": {
+                    "limit": "perKey",
+                    "policy": "key",
+                    "retryAfterMs": 5000
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_SERVER_ERROR: Unexpected error. Do not create a second attempt to recover.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "INTERNAL_SERVER_ERROR"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: Wait for Retry-After seconds, then repeat the request with the same issueId. With data.reason service_paused we are not accepting requests for now and this call changed nothing. Without it the outcome may be unknown.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before repeating the request.",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "SERVICE_UNAVAILABLE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Present only while requests are paused.",
+                              "enum": [
+                                "service_paused"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "service_paused": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable.",
+                      "data": {
+                        "reason": "service_paused"
+                      }
+                    }
+                  },
+                  "unknown_outcome": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/once/issue": {
+      "post": {
+        "tags": [
+          "otp"
+        ],
+        "operationId": "otp.onceIssue",
+        "summary": "Start a Once request",
+        "description": "Start a request without registering a campaign. Send an empty JSON object and the required Idempotency-Key header for the app’s default group. Supply campaignId to separate offers, polls or other activities. Set it on your server, keep it stable across attempts for the same activity and never derive it from a participant. If your activity has a fixed deadline, send the same UTC endsAt with a named campaign on every issue. Omitting endsAt limits a number to one entry per rolling 30 days, counted from its accepted entry. Apps and campaigns are independent of each other.\n\nThe complete issued message must match within 180 seconds. The sending number reported by the carrier identifies entries. This check does not establish who owns a phone or whether a specific device sent the message. Matching alone never grants an entry. Reuse the original key and input on retry. Changing groups under the same key returns 409.\n\nLive only. Call it from your server with a live `sk_` key that has the `otp:once:issue` scope, for an app with an approved service name. This operation has no test mode: test keys are refused with 403.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "otp:once:issue"
+        ],
+        "x-accepted-scopes": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "One key per issuance attempt. Use the identical key for recovery.",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$",
+              "example": "attempt-001"
+            },
+            "description": "Required. Use 1 to 128 visible ASCII characters. Reuse the same value for every retry of one attempt."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnceIssueInput"
+              },
+              "examples": {
+                "appDefault": {
+                  "summary": "Default group with the required header",
+                  "value": {}
+                },
+                "namedGroup": {
+                  "summary": "Separate group in the same app",
+                  "value": {
+                    "campaignId": "welcome-2026"
+                  }
+                },
+                "fixedDeadline": {
+                  "summary": "One entry per number before the exclusive deadline",
+                  "value": {
+                    "campaignId": "winter-2027",
+                    "endsAt": "2027-03-01T00:00:00Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The first response includes action. A replay after a match or expiry may omit action.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnceIssueOutput"
+                },
+                "examples": {
+                  "recoveredAfterMatch": {
+                    "value": {
+                      "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4",
+                      "receiveExpiresAt": "2026-12-13T10:03:00Z"
+                    }
+                  },
+                  "composeExample": {
+                    "summary": "Offline, non-dialable example. No real recipient.",
+                    "value": {
+                      "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4",
+                      "receiveExpiresAt": "2026-12-13T10:03:00Z",
+                      "action": {
+                        "type": "compose_text",
+                        "destination": "<offline-example-only>",
+                        "body": "K7P4-X9NM-2QRT-W8AZ"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: Invalid fields or a missing or mismatched issuance key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: Missing, invalid, expired or revoked key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. The app also needs an approved service name. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: The attempt behind this idempotency key is no longer available to this app. Start a new attempt with a new key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "example": {
+                  "defined": true,
+                  "code": "NOT_FOUND",
+                  "status": 404,
+                  "message": "Request not found."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict reasons include idempotency_conflict, campaign_conflict, campaign_closed, insufficient_balance. A closed campaign never accepts a new submission. Previously finalized results retain their original recovery window. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Stable reason code for this operation.",
+                              "enum": [
+                                "idempotency_conflict",
+                                "campaign_conflict",
+                                "campaign_closed",
+                                "insufficient_balance"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "idempotency_conflict": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "This key is already bound to a different input.",
+                      "data": {
+                        "reason": "idempotency_conflict"
+                      }
+                    }
+                  },
+                  "campaign_conflict": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "This campaign already has a different rule.",
+                      "data": {
+                        "reason": "campaign_conflict"
+                      }
+                    }
+                  },
+                  "campaign_closed": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "Campaign deadline passed.",
+                      "data": {
+                        "reason": "campaign_closed"
+                      }
+                    }
+                  },
+                  "insufficient_balance": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "This key is already bound to a different input.",
+                      "data": {
+                        "reason": "insufficient_balance"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_REQUESTS: data.limit names the rule, such as perApp or perKey. Respect Retry-After in seconds and data.retryAfterMs in milliseconds. Never start automatic polling.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "TOO_MANY_REQUESTS"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "limit": {
+                              "type": "string",
+                              "description": "Rule that rejected the request, for example perApp, perKey or perIssue."
+                            },
+                            "policy": {
+                              "type": "string",
+                              "description": "Source of the limit.",
+                              "enum": [
+                                "key",
+                                "platform"
+                              ]
+                            },
+                            "retryAfterMs": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "limit",
+                            "policy",
+                            "retryAfterMs"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "example": {
+                  "defined": true,
+                  "code": "TOO_MANY_REQUESTS",
+                  "status": 429,
+                  "message": "Too many requests.",
+                  "data": {
+                    "limit": "perKey",
+                    "policy": "key",
+                    "retryAfterMs": 5000
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_SERVER_ERROR: Unexpected error. Do not create a second attempt to recover.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "INTERNAL_SERVER_ERROR"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: Wait for Retry-After seconds, then repeat the request with the same idempotency key and input. With data.reason service_paused we are not accepting requests for now and this call changed nothing. Without it the outcome may be unknown.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before repeating the request.",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "SERVICE_UNAVAILABLE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Present only while requests are paused.",
+                              "enum": [
+                                "service_paused"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "service_paused": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable.",
+                      "data": {
+                        "reason": "service_paused"
+                      }
+                    }
+                  },
+                  "unknown_outcome": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/once/confirm": {
+      "post": {
+        "tags": [
+          "otp"
+        ],
+        "operationId": "otp.onceConfirm",
+        "summary": "Confirm a Once request",
+        "description": "Call once the user explicitly submits. Never poll. Until the first eligible text matches within 180 seconds the result is pending. Finalize before 600 seconds have elapsed since that match. Use the original issueId.\n\nOnly the first accepted entry starts the restriction period for that mobile number in this app and group. Other requests during the period return duplicate without extending it. For a rolling window a new request can qualify when the period ends. With endsAt, the limit lasts until that deadline. At or after the deadline, no first submission is accepted even if an earlier text matched. No cross-group identifier or mobile number is returned.\n\nAuthorized retries for the same finalized request replay its original accepted entryId or duplicate result for 24 hours. At that deadline return 404. This recovery window is independent of the restriction period.\n\n409 insufficient_balance. If the balance runs out before completion, top up and retry the same issueId within its original deadline. Only the first successful verification or accepted entry consumes one unit.",
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "x-required-scopes": [
+          "otp:once:confirm"
+        ],
+        "x-accepted-scopes": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnceConfirmInput"
+              },
+              "example": {
+                "issueId": "onc_2383f817a6d2486e80d44a470f1a63b4"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pending creates no entry. Accepted returns the same entryId on replay. Duplicate means a different request was accepted within this group’s restriction period.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnceConfirmOutput"
+                },
+                "examples": {
+                  "pending": {
+                    "value": {
+                      "status": "pending"
+                    }
+                  },
+                  "accepted": {
+                    "value": {
+                      "status": "accepted",
+                      "entryId": "ent_8f73321301c14f6a8a083c593ebff373"
+                    }
+                  },
+                  "duplicate": {
+                    "value": {
+                      "status": "duplicate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: Invalid input. Supply only the request ID for the intended operation.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "BAD_REQUEST"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED: Missing, invalid, expired or revoked key.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "FORBIDDEN"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 403
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: No accessible request. Terminal results expire 24 hours after the initial decision. Unconfirmed expiry errors are retained for 24 hours from the missed deadline. Unrelated applications receive the same response.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "notAccessible": {
+                    "value": {
+                      "defined": true,
+                      "code": "NOT_FOUND",
+                      "status": 404,
+                      "message": "Request not found."
+                    }
+                  },
+                  "recoveryEnded": {
+                    "value": {
+                      "defined": true,
+                      "code": "NOT_FOUND",
+                      "status": 404,
+                      "message": "Request not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict reasons include receive_expired, confirm_expired, campaign_closed, insufficient_balance. A closed campaign never accepts a new submission. Previously finalized results retain their original recovery window. If the balance runs out before completion, top up and retry the same issueId within its original deadline. Only the first successful verification or accepted entry consumes one unit.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "CONFLICT"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Stable reason code for this operation.",
+                              "enum": [
+                                "receive_expired",
+                                "confirm_expired",
+                                "campaign_closed",
+                                "insufficient_balance"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "receive_expired": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "receive_expired"
+                      }
+                    }
+                  },
+                  "confirm_expired": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "confirm_expired"
+                      }
+                    }
+                  },
+                  "campaign_closed": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "Campaign deadline passed.",
+                      "data": {
+                        "reason": "campaign_closed"
+                      }
+                    }
+                  },
+                  "insufficient_balance": {
+                    "value": {
+                      "defined": true,
+                      "code": "CONFLICT",
+                      "status": 409,
+                      "message": "The request cannot be completed.",
+                      "data": {
+                        "reason": "insufficient_balance"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_REQUESTS: data.limit names the rule, such as perKey or perIssue. Respect Retry-After in seconds and data.retryAfterMs in milliseconds. Never start automatic polling.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "TOO_MANY_REQUESTS"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "limit": {
+                              "type": "string",
+                              "description": "Rule that rejected the request, for example perApp, perKey or perIssue."
+                            },
+                            "policy": {
+                              "type": "string",
+                              "description": "Source of the limit.",
+                              "enum": [
+                                "key",
+                                "platform"
+                              ]
+                            },
+                            "retryAfterMs": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "limit",
+                            "policy",
+                            "retryAfterMs"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "example": {
+                  "defined": true,
+                  "code": "TOO_MANY_REQUESTS",
+                  "status": 429,
+                  "message": "Too many requests.",
+                  "data": {
+                    "limit": "perKey",
+                    "policy": "key",
+                    "retryAfterMs": 5000
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL_SERVER_ERROR: Unexpected error. Do not create a second attempt to recover.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "INTERNAL_SERVER_ERROR"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 500
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: Wait for Retry-After seconds, then repeat the request with the same issueId. With data.reason service_paused we are not accepting requests for now and this call changed nothing. Without it the outcome may be unknown.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before repeating the request.",
+                "required": false,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "SERVICE_UNAVAILABLE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "description": "Present only while requests are paused.",
+                              "enum": [
+                                "service_paused"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 503
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "examples": {
+                  "service_paused": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable.",
+                      "data": {
+                        "reason": "service_paused"
+                      }
+                    }
+                  },
+                  "unknown_outcome": {
+                    "value": {
+                      "defined": true,
+                      "code": "SERVICE_UNAVAILABLE",
+                      "status": 503,
+                      "message": "Service temporarily unavailable."
+                    }
+                  }
+                }
+              }
             }
           }
         }

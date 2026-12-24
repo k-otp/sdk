@@ -9,6 +9,12 @@ import 'package:microsoft_kiota_abstractions/microsoft_kiota_abstractions.dart';
 import 'package:microsoft_kiota_bundle/microsoft_kiota_bundle.dart';
 import 'package:microsoft_kiota_serialization_json/microsoft_kiota_serialization_json.dart';
 import 'lib/generated/k_otp_api_client.dart';
+import 'lib/generated/issues/get_verification_status_query_parameter_type.dart';
+import 'lib/generated/creditLedger/get_entry_type_query_parameter_type.dart';
+import 'lib/generated/models/text_issue_input.dart';
+import 'lib/generated/models/text_verify_input.dart';
+import 'lib/generated/models/once_issue_input.dart';
+import 'lib/generated/models/once_confirm_input.dart';
 import 'lib/generated/issue/issue_post_request_body.dart';
 import 'lib/generated/verify/verify_post_request_body.dart';
 import 'usage.dart';
@@ -36,6 +42,10 @@ dynamic serialize(Object? value) {
 Future<Parsable?> call(KOtpApiClient client,Map<String,dynamic> test) {
   final query=test['query'] as Map<String,dynamic>;final id=test['id'] as String;
   switch(test['operation']) {
+    case 'textIssue': return client.text.issue.postAsync(model(test['request'],TextIssueInput.createFromDiscriminatorValue),(c){c.headers['X-Poc-Case']={id};c.headers['Idempotency-Key']={test['request']['idempotencyKey'] as String};});
+    case 'textVerify': return client.text.verify.postAsync(model(test['request'],TextVerifyInput.createFromDiscriminatorValue),(c){c.headers['X-Poc-Case']={id};});
+    case 'onceIssue': return client.once.issue.postAsync(model(test['request'],OnceIssueInput.createFromDiscriminatorValue),(c){c.headers['X-Poc-Case']={id};c.headers['Idempotency-Key']={test['request']['idempotencyKey'] as String};});
+    case 'onceConfirm': return client.once.confirm.postAsync(model(test['request'],OnceConfirmInput.createFromDiscriminatorValue),(c){c.headers['X-Poc-Case']={id};});
     case 'issue':
       final input=Map<String,dynamic>.from(test['request']);final key=(input['idempotencyKey']??'').toString().trim();
       if(!RegExp(r'^[!-~]{1,128}$').hasMatch(key))throw ArgumentError('Invalid idempotency before HTTP');
@@ -43,9 +53,9 @@ Future<Parsable?> call(KOtpApiClient client,Map<String,dynamic> test) {
       return client.issue.postAsync(body,(c){c.headers['X-Poc-Case']={id};c.headers['Idempotency-Key']={key};});
     case 'verify':return client.verify.postAsync(model(test['request'],VerifyPostRequestBody.createFromDiscriminatorValue),(c){c.headers['X-Poc-Case']={id};});
     case 'status':return client.status.getAsync((c){c.headers['X-Poc-Case']={id};c.queryParameters.issueId=query['issueId'];});
-    case 'issues':return client.issues.getAsync((c){c.headers['X-Poc-Case']={id};c.queryParameters.limit=query['limit'];c.queryParameters.cursor=query['cursor'];c.queryParameters.verificationStatus=query['verificationStatus'];});
+    case 'issues':return client.issues.getAsync((c){c.headers['X-Poc-Case']={id};c.queryParameters.limit=query['limit'];c.queryParameters.cursor=query['cursor'];c.queryParameters.verificationStatus=query['verificationStatus']==null?null:GetVerificationStatusQueryParameterType.values.firstWhere((v)=>v.value==query['verificationStatus']);});
     case 'issueDetail':return client.issues.byIssueId(UuidValue.fromString(test['pathValue'])).getAsync((c){c.headers['X-Poc-Case']={id};});
-    case 'creditLedger':return client.creditLedger.getAsync((c){c.headers['X-Poc-Case']={id};c.queryParameters.limit=query['limit'];c.queryParameters.entryType=query['entryType'];});
+    case 'creditLedger':return client.creditLedger.getAsync((c){c.headers['X-Poc-Case']={id};c.queryParameters.limit=query['limit'];c.queryParameters.entryType=query['entryType']==null?null:GetEntryTypeQueryParameterType.values.firstWhere((v)=>v.value==query['entryType']);});
     case 'balance':return client.balance.getAsync((c){c.headers['X-Poc-Case']={id};});
     case 'templates':return client.templates.getAsync((c){c.headers['X-Poc-Case']={id};});
     case 'templateDetail':return client.templates.byTemplateId(test['pathValue']).getAsync((c){c.headers['X-Poc-Case']={id};});
