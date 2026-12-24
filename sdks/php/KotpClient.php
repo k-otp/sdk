@@ -52,6 +52,10 @@ final class KotpClient {
         $adapter=new GuzzleRequestAdapter(new AnonymousAuthenticationProvider(),null,null,$http); $adapter->setBaseUrl($baseUrl); $this->api=new KOtpApiClient($adapter);
     }
     public function issue(array $input,array $options=[]):mixed { return $this->send('issue',$input,[],'',$options); }
+    public function textIssue(array $input,array $options=[]):mixed { return $this->send('textIssue',$input,[],'',$options); }
+    public function textVerify(array $input,array $options=[]):mixed { return $this->send('textVerify',$input,[],'',$options); }
+    public function onceIssue(array $input,array $options=[]):mixed { return $this->send('onceIssue',$input,[],'',$options); }
+    public function onceConfirm(array $input,array $options=[]):mixed { return $this->send('onceConfirm',$input,[],'',$options); }
     public function verify(array $input,array $options=[]):mixed { return $this->send('verify',$input,[],'',$options); }
     public function status(string $issueId,array $options=[]):mixed { return $this->send('status',[],['issueId'=>$issueId],'',$options); }
     public function issues(array $query=[],array $options=[]):mixed { return $this->send('issues',[],$query,'',$options); }
@@ -76,7 +80,7 @@ final class KotpClient {
     }
     private function send(string $operation,array $input,array $query,string $path,array $options):mixed {
         foreach(array_keys($options['headers'] ?? []) as $name) if(in_array(strtolower($name),['authorization','idempotency-key'],true)) throw new \InvalidArgumentException('Authentication and idempotency headers are managed by the client');
-        if($operation==='issue') {
+        if(in_array($operation, ['issue','textIssue','onceIssue'], true)) {
             $key=isset($input['idempotencyKey'])&&is_string($input['idempotencyKey'])?trim($input['idempotencyKey']):'';
             if(preg_match('/^[!-~]{1,128}$/D',$key)!==1) throw new \InvalidArgumentException('Invalid issue idempotency key before HTTP');
             $input['idempotencyKey']=$key; $options['headers']['Idempotency-Key']=$key;
@@ -96,6 +100,18 @@ private function call(string $operation, array $input, array $query, string $pat
             if (preg_match('/^[!-~]{1,128}$/D', $key) !== 1) throw new InvalidArgumentException('Invalid idempotency key before HTTP');
             $body = self::model($input, IssuePostRequestBody::class); $body->setIdempotencyKey($key);
             return $client->issue()->post($body, $this->config('Issue\\IssueRequestBuilderPostRequestConfiguration', $options))->wait();
+        case 'textIssue':
+            $body = self::model($input, \KOtp\Sdk\Generated\Models\TextIssueInput::class);
+            return $client->text()->issue()->post($body, $this->config('Text\\Issue\\IssueRequestBuilderPostRequestConfiguration', $options))->wait();
+        case 'textVerify':
+            $body = self::model($input, \KOtp\Sdk\Generated\Models\TextVerifyInput::class);
+            return $client->text()->verify()->post($body, $this->config('Text\\Verify\\VerifyRequestBuilderPostRequestConfiguration', $options))->wait();
+        case 'onceIssue':
+            $body = self::model($input, \KOtp\Sdk\Generated\Models\OnceIssueInput::class);
+            return $client->once()->issue()->post($body, $this->config('Once\\Issue\\IssueRequestBuilderPostRequestConfiguration', $options))->wait();
+        case 'onceConfirm':
+            $body = self::model($input, \KOtp\Sdk\Generated\Models\OnceConfirmInput::class);
+            return $client->once()->confirm()->post($body, $this->config('Once\\Confirm\\ConfirmRequestBuilderPostRequestConfiguration', $options))->wait();
         case 'verify': return $client->verify()->post(self::model($input, VerifyPostRequestBody::class), $this->config('Verify\\VerifyRequestBuilderPostRequestConfiguration', $options))->wait();
         case 'status':
             $params = new \KOtp\Sdk\Generated\Status\StatusRequestBuilderGetQueryParameters(); $params->issueId = $query['issueId'];

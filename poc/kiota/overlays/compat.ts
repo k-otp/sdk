@@ -146,13 +146,19 @@ export function compatibilityOverlay(input: ObjectValue, language?: string) {
         )
           continue;
         const content = response.content["application/json"];
-        if (
-          !object(content) ||
-          !object(content.schema) ||
-          !Array.isArray(content.schema.oneOf)
-        )
+        if (!object(content) || !object(content.schema)) continue;
+        // Accept both the original top-level union (including the minimal
+        // reproducer) and the typed intersection written by `describe.ts`. Preserve
+        // closed error branches instead of projecting them onto an open model.
+        const intersection = content.schema.allOf;
+        const union =
+          Array.isArray(intersection) && intersection.length === 1
+            ? intersection[0]
+            : content.schema;
+        if (!object(union) || !Array.isArray(union.oneOf)) continue;
+        const branches = union.oneOf;
+        if (branches.some((b) => object(b) && b.additionalProperties === false))
           continue;
-        const branches = content.schema.oneOf;
         if (
           !branches.every(
             (branch) =>

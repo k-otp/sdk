@@ -22,7 +22,10 @@ for (const file of (await files(path.join(out, "generated"))).filter((f) =>
       const value = JSON.parse(body ?? "");
       if (operation[2]?.includes("/issue") && !value.idempotencyKey)
         failures.push("missing body idempotency key");
-      if (operation[2]?.includes("/verify") && typeof value.code !== "string")
+      if (
+        operation[2] === "{{hostAddress}}/verify" &&
+        typeof value.code !== "string"
+      )
         failures.push("OTP sample must be a string");
     } catch {
       failures.push(
@@ -42,4 +45,4 @@ console.log(
   `${checks.length} request examples; ${checks.filter((c) => c.status === "failed").length} failed inspections`,
 );
 process.exitCode =
-  checks.length === 9 && checks.every((c) => c.status === "passed") ? 0 : 1;
+  checks.length === 13 && checks.every((c) => c.status === "passed") ? 0 : 1;

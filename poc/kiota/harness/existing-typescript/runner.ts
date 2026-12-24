@@ -24,11 +24,13 @@ const fixture = (await Bun.file(fixturePath).json()) as {
 };
 const observations: Record<string, unknown>[] = [];
 for (const test of fixture.cases) {
+  let sent = false;
   const customFetch: typeof fetch = async (input, init) => {
     const request = new Request(input, init);
     if (new URL(request.url).origin !== new URL(base).origin)
       throw new Error("Unexpected external network destination");
     request.headers.set("X-Poc-Case", test.id);
+    sent = true;
     return fetch(request);
   };
   const client = createOtpServerClient({
@@ -39,6 +41,22 @@ for (const test of fixture.cases) {
   });
   const call = async () => {
     switch (test.operation) {
+      case "textIssue":
+        return client.text.issue(
+          test.request as Parameters<OtpServerClient["text"]["issue"]>[0],
+        );
+      case "textVerify":
+        return client.text.verify(
+          test.request as Parameters<OtpServerClient["text"]["verify"]>[0],
+        );
+      case "onceIssue":
+        return client.once.issue(
+          test.request as Parameters<OtpServerClient["once"]["issue"]>[0],
+        );
+      case "onceConfirm":
+        return client.once.confirm(
+          test.request as Parameters<OtpServerClient["once"]["confirm"]>[0],
+        );
       case "issue":
         return client.issue(
           test.request as Parameters<OtpServerClient["issue"]>[0],
@@ -82,12 +100,17 @@ for (const test of fixture.cases) {
     }
   } catch (error) {
     if (test.timeoutMs) observation.outcome = "unknown";
-    else if (error instanceof TypeError)
+    else if (
+      !sent &&
+      (error instanceof TypeError ||
+        (error instanceof OtpApiError &&
+          error.code === "BAD_REQUEST" &&
+          error.status === 400))
+    )
       observation.outcome = "configuration_error";
     else if (error instanceof OtpApiError) {
-      const underlying = error.cause as { defined?: boolean } | undefined;
       observation.response = {
-        defined: underlying?.defined,
+        defined: error.defined,
         code: error.code,
         status: error.status,
         message: error.message,
@@ -96,7 +119,7 @@ for (const test of fixture.cases) {
       observation.status = error.status;
       observation.headers = {
         "X-Request-Id": error.requestId,
-        "Retry-After": undefined,
+        "Retry-After": error.retryAfterSeconds,
       };
     } else observation.exception = String(error);
   }

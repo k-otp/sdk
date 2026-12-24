@@ -7,7 +7,7 @@ to your application's `pom.xml`.
 <dependency>
   <groupId>dev.k-otp</groupId>
   <artifactId>kotp-sdk</artifactId>
-  <version>0.2.1</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
@@ -34,6 +34,10 @@ Methods: `issue`, `verify`, `status`, `issues`, `issueDetail`, `creditLedger`,
 `balance`, `templates`, `templateDetail`. Issue/verify take a `JsonObject`.
 List queries accept `limit`, `cursor`, ISO 8601 `createdFrom`/`createdTo`, and
 `verificationStatus` or `entryType`. Phone numbers and codes are strings.
+
+Text and Once (since 0.3.0): `textIssue`, `textVerify`, `onceIssue`, `onceConfirm`. They need a live `sk_` key with
+their own scopes and have no test mode. `textIssue` and `onceIssue` also require
+`idempotencyKey`. See [Text and Once](../README.md#text-and-once).
 
 Issue requires a trimmed nonempty ASCII `idempotencyKey`, at most 128 characters.
 The same key is sent in header and body. Automatic retries are disabled.

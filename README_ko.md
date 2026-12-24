@@ -10,7 +10,7 @@ npm 패키지는 [`@k-otp/sdk`](./packages/sdk) 하나이며, 용도별 서브�
 | 임포트 | 용도 |
 | --- | --- |
 | [`@k-otp/sdk`](./packages/sdk/README.md) (= `@k-otp/sdk/core`) | 브라우저(`pk_` 키)·SSR·엣지에서 `issue` / `verify`. 프레임워크 무관. |
-| [`@k-otp/sdk/server`](./docs/reference/server.md) | Node.js, Bun, Deno, Workers에서 `sk_` 키로 모든 공개 `/v1` 기능(상태, 발급 이력, 원장, 잔액, 템플릿) 호출. 크레딧은 조직 단위 지갑 하나입니다(API 1.4.0). 브라우저 번들에는 포함되지 않습니다. |
+| [`@k-otp/sdk/server`](./docs/reference/server.md) | Node.js, Bun, Deno, Workers에서 `sk_` 키로 모든 공개 `/v1` 기능(상태, 발급 이력, 원장, 잔액, 템플릿, [문자 발신 인증과 번호당 1회 참여](#문자-발신-인증text과-번호당-1회-참여once)) 호출. 크레딧은 조직 단위 지갑 하나입니다(API 1.4.0). 브라우저 번들에는 포함되지 않습니다. |
 | [`@k-otp/sdk/react`](./docs/reference/react.md) | React 18/19 훅: `OtpProvider`, `useOtpIssue`, `useOtpVerify`, `useOtpFlow`(재발송 쿨다운 + 멱등키 관리). |
 | [`@k-otp/sdk/vue`](./docs/reference/vue.md) | Vue 3 플러그인·컴포저블: `createOtpPlugin`, `useOtp`, `useOtpFlow`. |
 | [`@k-otp/sdk/svelte`](./docs/reference/svelte.md) | Svelte 4/5 스토어: `createOtpStores`, 플로우 스토어, `use:otpForm`. |
@@ -54,6 +54,33 @@ const { verified, reasonCode } = await otp.verify({ issueId, code: "123456" });
 </script>
 ```
 
+## 문자 발신 인증(Text)과 번호당 1회 참여(Once)
+
+두 기능은 사용자가 직접 문자를 보내고, API가 발신번호를 확인하는 방식입니다. 사용자에게 인증번호를
+보내지 않습니다.
+
+- **문자 발신 인증(Text)**: 회원가입 때 휴대폰 번호를 확인합니다.
+- **번호당 1회 참여(Once)**: 캠페인마다 휴대폰 번호당 한 번만 참여를 받습니다. 번호를 입력받지 않습니다.
+
+```ts
+import { createIdempotencyKey, createOtpServerClient } from "@k-otp/sdk/server";
+
+const otp = createOtpServerClient({ apiKey: process.env.K_OTP_SECRET_KEY! }); // live sk_ 키
+
+const { issueId, action } = await otp.text.issue({
+  phoneNumber: "01012345678",
+  purpose: "signup",
+  idempotencyKey: createIdempotencyKey("signup"), // 저장해 두고 재시도 시 그대로 재사용
+});
+// action.destination과 action.body를 보여 주면 사용자가 그 내용 그대로 문자를 보냅니다.
+
+const { verified } = await otp.text.verify({ issueId }); // 사용자가 보냈다고 할 때 호출, 반복 조회 금지
+```
+
+서버에서 live `sk_` 키로만 호출하며 전용 권한(scope)이 필요합니다. 테스트 모드는 없고, 크레딧과 별도인
+선불 건수를 사용합니다. 본인인증(실명 확인)이 아닙니다. 자세한 내용은
+[서버 레퍼런스](./docs/reference/server.md#text-and-once)(영어)를 참고하세요.
+
 ## UI 컴포넌트
 
 접근성을 갖춘 휴대폰 인증 폼을 한 줄로 쓸 수 있습니다(React 예시, Vue와
@@ -76,6 +103,7 @@ import "@k-otp/sdk/ui/theme.css"; // 선택: 기본 테마
 ## 테스트 모드
 
 `pk_test_`/`sk_test_` 테스트 키(API 1.9.0+)는 메시지를 실제로 보내지 않고 크레딧도 쓰지 않습니다.
+문자 발신 인증과 번호당 1회 참여에는 사용할 수 없습니다.
 테스트 번호만 받으며(한국 `010-0000-00xx`, 영국 `+44 7700 9000xx`, 미국 `+1 NXX 555-01xx`), 마지막 두
 자리가 결정적인 시나리오를 고릅니다(`00` 성공, `01` 전달 실패, `04` 만료, `06` 429, `07` 402, `09` 503 등).
 만들어진 테스트 발급은 모두 고정 코드 `000000`(`TEST_OTP_CODE`)으로 검증됩니다(`05` 제외). 응답에는

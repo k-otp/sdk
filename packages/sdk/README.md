@@ -9,7 +9,7 @@ runtimes and servers. One package, with a subpath per use:
 | --- | --- | --- | --- |
 | `@k-otp/sdk` (= `@k-otp/sdk/core`) | Framework-agnostic `issue` / `verify` for browsers, SSR and edge | `pk_` (browser) or `sk_` | [below](#api) |
 | `@k-otp/sdk/headless` | The issue -> verify flow state machine behind the adapters | | [below](#headless-flow-k-otpsdkheadless) |
-| `@k-otp/sdk/server` | Every public `/v1` operation (status, history, ledger, balance, templates) from Node.js, Bun, Deno or edge runtimes; never bundled for browsers | `sk_` only | [server](../../docs/reference/server.md) |
+| `@k-otp/sdk/server` | Every public `/v1` operation (status, history, ledger, balance, templates, Text and Once) from Node.js, Bun, Deno or edge runtimes; never bundled for browsers | `sk_` only | [server](../../docs/reference/server.md) |
 | `@k-otp/sdk/react` | `OtpProvider`, `useOtpIssue`, `useOtpVerify`, `useOtpFlow` (React 18/19, `"use client"`) | `pk_` | [react](../../docs/reference/react.md) |
 | `@k-otp/sdk/vue` | `createOtpPlugin`, `useOtp`, `useOtpFlow` (Vue >= 3.3) | `pk_` | [vue](../../docs/reference/vue.md) |
 | `@k-otp/sdk/svelte` | `createOtpStores`, flow store, `use:otpForm` (Svelte 4/5, ESM-only) | `pk_` | [svelte](../../docs/reference/svelte.md) |
@@ -189,7 +189,9 @@ class OtpApiError extends Error {
                            // (also CHANNEL_NOT_SUPPORTED, TEMPLATE_NOT_AVAILABLE,
                            // WEB_OTP_NOT_SUPPORTED, PHONE_NUMBER_NOT_MOBILE:
                            // getIssueRequestErrorCode)
+  defined?: boolean;       // the envelope's `defined`: true for an error the API documents
   retryAfterMs?: number;   // data.retryAfterMs, else Retry-After (429, some 503s)
+  retryAfterSeconds?: number; // the Retry-After header as sent, when it is in seconds
   retryable: boolean;      // TOO_MANY_REQUESTS, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE, TIMEOUT, NETWORK_ERROR
 }
 ```
@@ -205,9 +207,10 @@ npm install): every `OtpApiError` carries a shared `Symbol.for` brand, which
 
 `getOtpErrorReason(error)` returns the specific reason of any error:
 `data.code` of a 4xx (`PHONE_NUMBER_NOT_MOBILE`, `TEST_NUMBER_REQUIRED`,
-`INSUFFICIENT_CREDIT`, `TRIAL_DAILY_LIMIT_EXCEEDED`, ...) or `data.limit` of
-a 429 (`perPhone`, ...), also for reasons a newer API adds, else
-`undefined`. Show end users your own text per reason and `code`, never
+`INSUFFICIENT_CREDIT`, `TRIAL_DAILY_LIMIT_EXCEEDED`, ...), `data.limit` of
+a 429 (`perPhone`, ...) or `data.reason` of a Text or Once error
+(`insufficient_balance`, `service_paused`, ...), also for reasons a newer API
+adds, else `undefined`. Show end users your own text per reason and `code`, never
 `error.message` (the UI components do this; see
 [UI errors](../../docs/ui.md#errors)).
 
@@ -225,7 +228,7 @@ returns it, and `ISSUE_REQUEST_ERROR_CODES` lists the values:
 ### Test mode
 
 `pk_test_`/`sk_test_` keys (API 1.9.0+) never send a message and never use
-credits. They only accept test phone numbers (Korean `010-0000-00xx`, UK
+credits. Text and Once do not accept them. They only accept test phone numbers (Korean `010-0000-00xx`, UK
 `+44 7700 9000xx`, US `+1 NXX 555-01xx`); the last two digits pick a
 deterministic scenario, and every test issue verifies with `000000` (except
 scenario `05`). Results carry `mode: "live" | "test"` (`OtpApiMode`).
@@ -405,8 +408,9 @@ MIT
 ## Kiota server client
 
 `@k-otp/sdk/kiota` provides `KotpClient` using official Kiota request builders
-and runtimes. It supports all nine server operations, requires an `sk_` key,
-and returns native JSON values. `issue` and `verify` return the same
+and runtimes. It supports every `/v1` operation, including `client.text.issue`,
+`client.text.verify`, `client.once.issue` and `client.once.confirm`, requires an
+`sk_` key, and returns native JSON values. `issue` and `verify` return the same
 `IssueResult` and `VerifyResult` types as the core SDK. See the [TypeScript guide](../../sdks/typescript/README.md)
 for installation, errors and retry options. The browser export rejects client
 construction so server credentials remain on the server.

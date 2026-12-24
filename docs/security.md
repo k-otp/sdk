@@ -21,6 +21,11 @@ variables, Workers secrets, a secret manager).
 - The same applies to `sk_test_` keys: they cannot send messages or spend
   credits, but they read and create your app's test data and count against
   its daily test budgets. Keep them in CI secrets.
+- Text and Once ([reference](./reference/server.md#text-and-once)) work only
+  with live `sk_` keys that have their scopes (`otp:text:issue`,
+  `otp:text:verify`, `otp:once:issue`, `otp:once:confirm`). Give those scopes only
+  to the key that needs them. Never log `action.destination` or `action.body`,
+  and never let a browser choose the `campaignId`.
 - Rotate a key immediately if it was ever exposed.
 
 ## `pk_` public keys and the Origin allowlist

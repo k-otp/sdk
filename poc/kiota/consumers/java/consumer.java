@@ -14,6 +14,10 @@ class WireConsumer {
                 try {
                     JsonElement value=switch(test.get("operation").getAsString()) {
                         case "issue" -> client.issue(test.getAsJsonObject("request"),options);
+                        case "textIssue" -> client.textIssue(test.getAsJsonObject("request"),options);
+                        case "textVerify" -> client.textVerify(test.getAsJsonObject("request"),options);
+                        case "onceIssue" -> client.onceIssue(test.getAsJsonObject("request"),options);
+                        case "onceConfirm" -> client.onceConfirm(test.getAsJsonObject("request"),options);
                         case "verify" -> client.verify(test.getAsJsonObject("request"),options);
                         case "status" -> client.status(query.get("issueId").getAsString(),options);
                         case "issues" -> client.issues(query,options);

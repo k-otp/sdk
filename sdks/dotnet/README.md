@@ -1,11 +1,11 @@
 # K-OTP server client for .NET
 
 Add the release package directory as a NuGet source, then reference
-`KOtp.Sdk` version `0.2.1`.
+`KOtp.Sdk` version `0.3.0`.
 
 ```sh
 dotnet nuget add source ./packages --name kotp-local
-dotnet add package KOtp.Sdk --version 0.2.1
+dotnet add package KOtp.Sdk --version 0.3.0
 ```
 
 Place the downloaded `.nupkg` in `./packages`. Keep nuget.org enabled for the
@@ -23,6 +23,11 @@ Use an `sk_` server key. Responses are `JsonNode` values. The client provides
 Issue/verify inputs and list queries use JSON property names. List filters
 include `limit`, `cursor`, ISO 8601 `createdFrom`/`createdTo` and
 `verificationStatus` or `entryType`. Phone numbers and codes remain strings.
+
+Text and Once (since 0.3.0): `TextIssueAsync`, `TextVerifyAsync`, `OnceIssueAsync`,
+`OnceConfirmAsync`. They need a live `sk_` key with
+their own scopes and have no test mode. `TextIssueAsync` and `OnceIssueAsync` also require
+`idempotencyKey`. See [Text and Once](../README.md#text-and-once).
 
 `IssueAsync` validates and trims `idempotencyKey` before HTTP, then sends the
 same key in header and body. It must be nonempty ASCII, at most 128 characters.

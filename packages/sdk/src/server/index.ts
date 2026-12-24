@@ -64,6 +64,16 @@ export {
   type OtpServerClient,
   type OtpServerClientOptions,
 } from "./client";
+export type {
+  OnceConfirmInput,
+  OnceConfirmResult,
+  OnceIssueInput,
+  OnceIssueResult,
+  TextIssueInput,
+  TextIssueResult,
+  TextVerifyInput,
+  TextVerifyResult,
+} from "./inbound";
 export {
   type OtpPage,
   type PaginateOptions,

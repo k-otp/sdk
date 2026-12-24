@@ -14,6 +14,10 @@ async def main():
             try:
                 operation = case["operation"]
                 if operation == "issue": value = await client.issue(case["request"], retry503=case.get("explicitRetry", False), **options)
+                elif operation == "textIssue": value = await client.text_issue(case["request"], **options)
+                elif operation == "textVerify": value = await client.text_verify(case["request"], **options)
+                elif operation == "onceIssue": value = await client.once_issue(case["request"], **options)
+                elif operation == "onceConfirm": value = await client.once_confirm(case["request"], **options)
                 elif operation == "verify": value = await client.verify(case["request"], **options)
                 elif operation == "status": value = await client.status(case["query"]["issueId"], **options)
                 elif operation == "issues": value = await client.issues(case["query"], **options)

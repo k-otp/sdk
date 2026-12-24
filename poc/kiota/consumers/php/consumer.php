@@ -12,6 +12,10 @@ foreach($fixture['cases'] as $case) {
     try {
         $observation['response']=match($case['operation']) {
             'issue'=>$client->issue($case['request'],$options),
+            'textIssue'=>$client->textIssue($case['request'],$options),
+            'textVerify'=>$client->textVerify($case['request'],$options),
+            'onceIssue'=>$client->onceIssue($case['request'],$options),
+            'onceConfirm'=>$client->onceConfirm($case['request'],$options),
             'verify'=>$client->verify($case['request'],$options),
             'status'=>$client->status($case['query']['issueId'],$options),
             'issues'=>$client->issues($case['query'],$options),

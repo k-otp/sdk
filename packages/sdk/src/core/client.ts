@@ -1,3 +1,4 @@
+import { OpenAPILink } from "@orpc/openapi-client/fetch";
 import { otpPublicContract } from "./contract";
 import { isBrowser } from "./env";
 import { issueWith, verifyWith } from "./operations";
@@ -47,6 +48,7 @@ export type OtpClient = {
  */
 export const createOtpClient = (options: OtpClientOptions): OtpClient => {
   const transport = createOtpTransport(otpPublicContract, options, {
+    createLink: (contract, config) => new OpenAPILink(contract, config),
     validateApiKey: (apiKey) => {
       if (
         apiKey.startsWith("sk_") &&

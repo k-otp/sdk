@@ -9,6 +9,10 @@ fixture['cases'].each do |item|
   begin
     observation['response']=case item['operation']
     when 'issue' then client.issue(item['request'],**options,retry503:item['explicitRetry']==true)
+    when 'textIssue' then client.text_issue(item['request'],**options)
+    when 'textVerify' then client.text_verify(item['request'],**options)
+    when 'onceIssue' then client.once_issue(item['request'],**options)
+    when 'onceConfirm' then client.once_confirm(item['request'],**options)
     when 'verify' then client.verify(item['request'],**options)
     when 'status' then client.status(item['query']['issueId'],**options)
     when 'issues' then client.issues(item['query'],**options)

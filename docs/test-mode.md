@@ -3,7 +3,8 @@
 Test-mode keys let you build and test an integration without sending a real
 message or using credits (API 1.9.0+). They work with every part of the SDK:
 the core client, `@k-otp/sdk/server`, the framework adapters and the UI
-components.
+components. The exception is [Text and Once](./reference/server.md#text-and-once),
+which have no test mode: test keys get 403 there.
 
 | Situation | Use |
 | --- | --- |
@@ -20,7 +21,7 @@ types and rules as live keys, with a `_test_` prefix:
 - `pk_test_...` (browser): `issue` and `verify` only, like `pk_`. Besides the
   key's allowed origins, `http(s)://localhost` and `http(s)://127.0.0.1` on
   any port are always accepted, so local development needs no origin setup.
-- `sk_test_...` (server): every operation, like `sk_`. Keep it on servers and
+- `sk_test_...` (server): every operation except Text and Once. Keep it on servers and
   in CI secrets, never in a browser.
 
 The prefix selects the mode on the API. `isTestKey(key)` tells the two apart,
@@ -194,7 +195,7 @@ mock.reset();  // between tests
 - Like the API, it refuses `channel: "sms"` (400 `CHANNEL_NOT_SUPPORTED`)
   and a `webOtp` other than `false` (400 `WEB_OTP_NOT_SUPPORTED`); see
   `getIssueRequestErrorCode`.
-- Not simulated: `Origin` checks, rate limits and daily budgets (scenario
+- Not simulated: Text and Once, `Origin` checks, rate limits and daily budgets (scenario
   `06` still answers 429), template variables (any `templateId` is accepted;
   `listTemplates` returns only the default template `otp_default_kr`, and
   `TEMPLATE_NOT_AVAILABLE` never occurs).

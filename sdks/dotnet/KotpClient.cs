@@ -52,6 +52,10 @@ public sealed class KotpClient : IDisposable {
     }
     public void Dispose() => http.Dispose();
     public Task<JsonNode?> IssueAsync(JsonObject input, RequestOptions? options = null, CancellationToken cancel = default) => Send("issue", input, new(), "", options, cancel);
+    public Task<JsonNode?> TextIssueAsync(JsonObject input, RequestOptions? options = null, CancellationToken cancel = default) => Send("textIssue", input, new(), "", options, cancel);
+    public Task<JsonNode?> TextVerifyAsync(JsonObject input, RequestOptions? options = null, CancellationToken cancel = default) => Send("textVerify", input, new(), "", options, cancel);
+    public Task<JsonNode?> OnceIssueAsync(JsonObject input, RequestOptions? options = null, CancellationToken cancel = default) => Send("onceIssue", input, new(), "", options, cancel);
+    public Task<JsonNode?> OnceConfirmAsync(JsonObject input, RequestOptions? options = null, CancellationToken cancel = default) => Send("onceConfirm", input, new(), "", options, cancel);
     public Task<JsonNode?> VerifyAsync(JsonObject input, RequestOptions? options = null, CancellationToken cancel = default) => Send("verify", input, new(), "", options, cancel);
     public Task<JsonNode?> StatusAsync(string issueId, RequestOptions? options = null, CancellationToken cancel = default) => Send("status", new(), new() { ["issueId"] = issueId }, "", options, cancel);
     public Task<JsonNode?> IssuesAsync(JsonObject? query = null, RequestOptions? options = null, CancellationToken cancel = default) => Send("issues", new(), query ?? new(), "", options, cancel);
@@ -79,14 +83,28 @@ public sealed class KotpClient : IDisposable {
         options = options with { Headers = options.Headers?.ToDictionary(pair => pair.Key, pair => pair.Value) };
         if (options.Headers?.Keys.Any(key => key.Equals("Authorization", StringComparison.OrdinalIgnoreCase) || key.Equals("Idempotency-Key", StringComparison.OrdinalIgnoreCase)) == true) throw new ArgumentException("Authentication and idempotency headers are managed by the client");
         input = input.DeepClone().AsObject(); query = query.DeepClone().AsObject();
-        var key = operation == "issue" ? input["idempotencyKey"]?.GetValue<string>().Trim() ?? "" : "";
-        if (operation == "issue" && !Regex.IsMatch(key, "^[!-~]{1,128}$")) throw new ArgumentException("Invalid issue idempotency key before HTTP");
+        bool issuing = operation is "issue" or "textIssue" or "onceIssue";
+        var key = issuing ? input["idempotencyKey"]?.GetValue<string>().Trim() ?? "" : "";
+        if (issuing && !Regex.IsMatch(key, "^[!-~]{1,128}$")) throw new ArgumentException("Invalid issue idempotency key before HTTP");
+        if (issuing) input["idempotencyKey"] = key;
+        void ConfigurePost(RequestHeaders headers) {
+            Configure(headers, options);
+            if (issuing) headers.Add("Idempotency-Key", key);
+        }
         async Task<IParsable?> Call() {
             switch (operation) {
                 case "issue": {
                     var body = await Model(input.DeepClone().AsObject(), IssuePostRequestBody.CreateFromDiscriminatorValue); body.IdempotencyKey = key;
                     return await api.Issue.PostAsIssuePostResponseAsync(body, c => { Configure(c.Headers, options); c.Headers.Add("Idempotency-Key", key); }, cancel);
                 }
+                case "textIssue":
+                    return await api.Text.Issue.PostAsync(await Model(input, TextIssueInput.CreateFromDiscriminatorValue), c => ConfigurePost(c.Headers), cancel);
+                case "textVerify":
+                    return await api.Text.Verify.PostAsync(await Model(input, TextVerifyInput.CreateFromDiscriminatorValue), c => ConfigurePost(c.Headers), cancel);
+                case "onceIssue":
+                    return await api.Once.Issue.PostAsync(await Model(input, OnceIssueInput.CreateFromDiscriminatorValue), c => ConfigurePost(c.Headers), cancel);
+                case "onceConfirm":
+                    return await api.Once.Confirm.PostAsync(await Model(input, OnceConfirmInput.CreateFromDiscriminatorValue), c => ConfigurePost(c.Headers), cancel);
                 case "verify": return await api.Verify.PostAsVerifyPostResponseAsync(await Model(input, VerifyPostRequestBody.CreateFromDiscriminatorValue), c => Configure(c.Headers, options), cancel);
                 case "status": return await api.Status.GetAsStatusGetResponseAsync(c => { Configure(c.Headers, options); c.QueryParameters.IssueId = query["issueId"]?.GetValue<string>(); }, cancel);
                 case "issues": return await api.Issues.GetAsIssuesGetResponseAsync(c => { Configure(c.Headers, options); c.QueryParameters.Limit = query["limit"]?.GetValue<int>(); c.QueryParameters.Cursor = query["cursor"]?.GetValue<string>(); if (query["verificationStatus"] is JsonNode status) c.QueryParameters.VerificationStatusAsGetVerificationStatusQueryParameterType = Enum.Parse<KOtp.Sdk.Generated.Issues.GetVerificationStatusQueryParameterType>(status.GetValue<string>(), true); if(query["createdFrom"] is JsonNode from) c.QueryParameters.CreatedFrom = DateTimeOffset.Parse(from.GetValue<string>()); if(query["createdTo"] is JsonNode to) c.QueryParameters.CreatedTo = DateTimeOffset.Parse(to.GetValue<string>()); }, cancel);

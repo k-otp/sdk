@@ -139,6 +139,48 @@ export const getTemplateProcedure: OtpContractProcedure<
   operationId: "otp.getTemplate",
 });
 
+/** `POST /text/issue` (`sk_` only). */
+export const textIssueProcedure: OtpContractProcedure<
+  DetailedInput<"textIssue">,
+  Output<"textIssue">
+> = /* @__PURE__ */ procedure({
+  method: "POST",
+  path: "/text/issue",
+  operationId: "otp.textIssue",
+  inputStructure: "detailed",
+});
+
+/** `POST /text/verify` (`sk_` only). */
+export const textVerifyProcedure: OtpContractProcedure<
+  CompactInput<"textVerify">,
+  Output<"textVerify">
+> = /* @__PURE__ */ procedure({
+  method: "POST",
+  path: "/text/verify",
+  operationId: "otp.textVerify",
+});
+
+/** `POST /once/issue` (`sk_` only). */
+export const onceIssueProcedure: OtpContractProcedure<
+  DetailedInput<"onceIssue">,
+  Output<"onceIssue">
+> = /* @__PURE__ */ procedure({
+  method: "POST",
+  path: "/once/issue",
+  operationId: "otp.onceIssue",
+  inputStructure: "detailed",
+});
+
+/** `POST /once/confirm` (`sk_` only). */
+export const onceConfirmProcedure: OtpContractProcedure<
+  CompactInput<"onceConfirm">,
+  Output<"onceConfirm">
+> = /* @__PURE__ */ procedure({
+  method: "POST",
+  path: "/once/confirm",
+  operationId: "otp.onceConfirm",
+});
+
 /** Operations a browser `pk_` public key may call. */
 export type OtpPublicContract = {
   issue: typeof issueProcedure;
@@ -147,6 +189,10 @@ export type OtpPublicContract = {
 
 /** Every public `/v1` operation (server-side `sk_` secret key). */
 export type OtpServerContract = OtpPublicContract & {
+  textIssue: typeof textIssueProcedure;
+  textVerify: typeof textVerifyProcedure;
+  onceIssue: typeof onceIssueProcedure;
+  onceConfirm: typeof onceConfirmProcedure;
   status: typeof statusProcedure;
   listIssues: typeof listIssuesProcedure;
   getIssue: typeof getIssueProcedure;
@@ -162,9 +208,13 @@ export const otpPublicContract: OtpPublicContract = {
   verify: verifyProcedure,
 };
 
-/** Contract for all nine public operations. */
+/** Contract for all public operations. */
 export const otpServerContract: OtpServerContract = {
   ...otpPublicContract,
+  textIssue: textIssueProcedure,
+  textVerify: textVerifyProcedure,
+  onceIssue: onceIssueProcedure,
+  onceConfirm: onceConfirmProcedure,
   status: statusProcedure,
   listIssues: listIssuesProcedure,
   getIssue: getIssueProcedure,

@@ -24,6 +24,22 @@ Future<void> main() async {
           Map<String, dynamic>.from(test['request']),
           options: options,
         ),
+        'textIssue' => await client.textIssue(
+          Map<String, dynamic>.from(test['request']),
+          options: options,
+        ),
+        'textVerify' => await client.textVerify(
+          Map<String, dynamic>.from(test['request']),
+          options: options,
+        ),
+        'onceIssue' => await client.onceIssue(
+          Map<String, dynamic>.from(test['request']),
+          options: options,
+        ),
+        'onceConfirm' => await client.onceConfirm(
+          Map<String, dynamic>.from(test['request']),
+          options: options,
+        ),
         'verify' => await client.verify(
           Map<String, dynamic>.from(test['request']),
           options: options,

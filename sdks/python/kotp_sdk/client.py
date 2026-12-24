@@ -13,6 +13,10 @@ from kiota_serialization_json.json_parse_node_factory import JsonParseNodeFactor
 from kiota_serialization_json.json_serialization_writer import JsonSerializationWriter
 from kotp_sdk_generated.k_otp_api_client import KOtpApiClient
 from kotp_sdk_generated.issue.issue_post_request_body import IssuePostRequestBody
+from kotp_sdk_generated.models.text_issue_input import TextIssueInput
+from kotp_sdk_generated.models.text_verify_input import TextVerifyInput
+from kotp_sdk_generated.models.once_issue_input import OnceIssueInput
+from kotp_sdk_generated.models.once_confirm_input import OnceConfirmInput
 from kotp_sdk_generated.verify.verify_post_request_body import VerifyPostRequestBody
 from kotp_sdk_generated.status.status_request_builder import StatusRequestBuilder
 from kotp_sdk_generated.issues.issues_request_builder import IssuesRequestBuilder
@@ -127,16 +131,36 @@ class KotpClient:
         except (asyncio.TimeoutError, httpx.TransportError) as error:
             raise KotpTransportError("The request outcome is unknown") from error
 
-    async def issue(self, input, *, headers=None, retry503=False):
+    def _issue_body(self, input, model_type, headers):
         key = input.get("idempotencyKey", "")
         key = key.strip() if isinstance(key, str) else ""
         if not re.fullmatch(r"[!-~]{1,128}", key):
             raise TypeError("Invalid issue idempotency key before HTTP")
-        body = _model(dict(input), IssuePostRequestBody)
+        body = _model(dict(input), model_type)
         body.idempotency_key = key
         config = self._config(headers)
         config.headers.add("Idempotency-Key", key)
+        return body, config
+
+    async def issue(self, input, *, headers=None, retry503=False):
+        body, config = self._issue_body(input, IssuePostRequestBody, headers)
         return await self._send(lambda: self._api.issue.post(body, config), retry503=retry503)
+
+    async def text_issue(self, input, *, headers=None):
+        body, config = self._issue_body(input, TextIssueInput, headers)
+        return await self._send(lambda: self._api.text.issue.post(body, config))
+
+    async def text_verify(self, input, *, headers=None):
+        body, config = _model(input, TextVerifyInput), self._config(headers)
+        return await self._send(lambda: self._api.text.verify.post(body, config))
+
+    async def once_issue(self, input, *, headers=None):
+        body, config = self._issue_body(input, OnceIssueInput, headers)
+        return await self._send(lambda: self._api.once.issue.post(body, config))
+
+    async def once_confirm(self, input, *, headers=None):
+        body, config = _model(input, OnceConfirmInput), self._config(headers)
+        return await self._send(lambda: self._api.once.confirm.post(body, config))
 
     async def verify(self, input, *, headers=None):
         body, config = _model(input, VerifyPostRequestBody), self._config(headers)

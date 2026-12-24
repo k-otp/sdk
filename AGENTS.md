@@ -33,6 +33,8 @@ Public, MIT-licensed SDK for the K-OTP Korean OTP API (`https://api.k-otp.dev/v1
     `test/test-mode.test.ts` and `docs/test-mode.md` in the same change.
   - `src/server` -> `@k-otp/sdk/server`: all public `/v1` operations with
     `sk_` keys only (any key not starting with `sk_` is a `TypeError`).
+    `text` and `once` (`inbound.ts`) take live keys only and have no test mode,
+    so the mock transport does not cover them.
     Under the `browser` export condition it resolves to
     `src/server/browser.ts` (same exports, functions throw when called;
     keep its names in sync, smoke-dist checks), unless `workerd`, `worker`,
@@ -138,8 +140,10 @@ sampo add              # changeset (npm/@k-otp/sdk) for user-facing changes
 
 ## When the API changes
 
-Sync spec -> `gen:types` -> update `packages/sdk/src/core/contract.ts` and the
-client methods -> `check:openapi` -> update READMEs and `docs/` -> changeset.
+Sync spec -> `gen:types` -> review the pinned hashes in
+`poc/kiota/targets.json` and `poc/kiota/fixtures/known-baseline-gaps.json` ->
+update `packages/sdk/src/core/contract.ts` and the client methods ->
+`check:openapi` -> update READMEs and `docs/` -> changeset.
 
 ## Adding a subpath
 

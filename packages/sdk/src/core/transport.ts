@@ -8,7 +8,8 @@
  */
 import { createORPCClient, type ORPCError } from "@orpc/client";
 import type { AnyContractRouter, ContractRouterClient } from "@orpc/contract";
-import { OpenAPILink } from "@orpc/openapi-client/fetch";
+import type { OpenAPILinkOptions } from "@orpc/openapi-client/fetch";
+import type { StandardOpenAPILink } from "@orpc/openapi-client/standard";
 import { isBrowser } from "./env";
 import {
   isOtpApiError,
@@ -77,8 +78,15 @@ export type OtpTransportOptions = {
   allowInsecureHttp?: boolean;
 };
 
+type FetchOptions = OpenAPILinkOptions<TransportContext>;
+
 /** Transport-only options used by the SDK packages themselves. */
 export type OtpTransportInternalOptions = {
+  /** Builds the oRPC link; each entry point bundles only the codec it needs. */
+  createLink: (
+    contract: AnyContractRouter,
+    options: FetchOptions & Required<Pick<FetchOptions, "fetch">>,
+  ) => StandardOpenAPILink<TransportContext>;
   /** Throws (TypeError) when a resolved key must not be used by this client. */
   validateApiKey?: (apiKey: string) => void;
 };
@@ -242,7 +250,7 @@ const awaitWithAbort = <T>(
 export const createOtpTransport = <TContract extends AnyContractRouter>(
   contract: TContract,
   options: OtpTransportOptions,
-  internal: OtpTransportInternalOptions = {},
+  internal: OtpTransportInternalOptions,
 ): OtpTransport<TContract> => {
   const validateApiKey = internal.validateApiKey;
   if (typeof options.apiKey === "string") {
@@ -259,7 +267,7 @@ export const createOtpTransport = <TContract extends AnyContractRouter>(
   const userFetch = options.fetch;
   const hooks = options.hooks;
 
-  const link = new OpenAPILink<TransportContext>(contract, {
+  const link = internal.createLink(contract, {
     url: baseUrl,
     headers: ({ context }) =>
       // The per-call idempotency key (issue) must always be authoritative.
@@ -472,6 +480,7 @@ const normalizeTransportError = (
         message: normalized.message,
         requestId: normalized.requestId,
         retryAfterMs: normalized.retryAfterMs,
+        retryAfterSeconds: normalized.retryAfterSeconds,
         cause: error,
       });
     }

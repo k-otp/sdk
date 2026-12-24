@@ -1,6 +1,7 @@
 import { cp, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { compatibilityOverlay } from "../poc/kiota/overlays/compat";
+import { describeContract } from "../poc/kiota/overlays/describe";
 import config from "../poc/kiota/targets.json";
 
 const root = path.resolve(import.meta.dir, "..");
@@ -42,7 +43,10 @@ if (
   throw new Error(
     "Review the SDK generation configuration after changing the vendored spec",
   );
-const overlay = compatibilityOverlay(JSON.parse(specText), "TypeScript");
+const overlay = compatibilityOverlay(
+  describeContract(JSON.parse(specText)),
+  "TypeScript",
+);
 const input = path.join(work, "openapi.json");
 await Bun.write(input, JSON.stringify(overlay.spec));
 await run(

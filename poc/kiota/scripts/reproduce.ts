@@ -61,7 +61,7 @@ if (target === "Java") {
     passed,
     evidence,
     runtimeImpact:
-      "The full raw SDK wire test loses error envelope fields; the overlay full wire test preserves them",
+      "The isolated top-level union loses the error mapping. Both full candidate variants must preserve the envelope.",
   });
 } else if (target === "Go") {
   const evidence = [];

@@ -1,6 +1,10 @@
 package main
 
 import (
+	"github.com/k-otp/sdk/sdks/go/generated/models"
+	"github.com/k-otp/sdk/sdks/go/generated/text"
+	"github.com/k-otp/sdk/sdks/go/generated/once"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -83,6 +87,24 @@ func call(client *sdk.KOtpApiClient, test TestCase, ctx context.Context) (ser.Pa
 	headers := abs.NewRequestHeaders()
 	headers.Add("X-Poc-Case", test.ID)
 	switch test.Operation {
+	case "textIssue":
+		body, err := model(test.Request, models.CreateTextIssueInputFromDiscriminatorValue)
+		if err != nil { return nil, err }
+		headers.Add("Idempotency-Key", *body.(models.TextIssueInputable).GetIdempotencyKey())
+		return client.Text().Issue().Post(ctx, body.(models.TextIssueInputable), &text.IssueRequestBuilderPostRequestConfiguration{Headers: headers})
+	case "textVerify":
+		body, err := model(test.Request, models.CreateTextVerifyInputFromDiscriminatorValue)
+		if err != nil { return nil, err }
+		return client.Text().Verify().Post(ctx, body.(models.TextVerifyInputable), &text.VerifyRequestBuilderPostRequestConfiguration{Headers: headers})
+	case "onceIssue":
+		body, err := model(test.Request, models.CreateOnceIssueInputFromDiscriminatorValue)
+		if err != nil { return nil, err }
+		headers.Add("Idempotency-Key", *body.(models.OnceIssueInputable).GetIdempotencyKey())
+		return client.Once().Issue().Post(ctx, body.(models.OnceIssueInputable), &once.IssueRequestBuilderPostRequestConfiguration{Headers: headers})
+	case "onceConfirm":
+		body, err := model(test.Request, models.CreateOnceConfirmInputFromDiscriminatorValue)
+		if err != nil { return nil, err }
+		return client.Once().Confirm().Post(ctx, body.(models.OnceConfirmInputable), &once.ConfirmRequestBuilderPostRequestConfiguration{Headers: headers})
 	case "issue":
 		var input map[string]json.RawMessage
 		if err := json.Unmarshal(test.Request, &input); err != nil {
@@ -167,9 +189,10 @@ func main() {
 		panic(err)
 	}
 	adapter.SetBaseUrl(base.String())
-	client := sdk.NewKOtpApiClient(adapter)
+	singleAttempt := sdk.NewKOtpApiClient(adapter)
 	observations := []map[string]any{}
 	for _, test := range fixture.Cases {
+		client := singleAttempt
 		if test.DefaultRetryProbe {
 			defaultHttp := kiotahttp.GetDefaultClient()
 			defaultHttp.Transport = guardedTransport{allowed: base, key: fixture.FakeSecretKey, inner: defaultHttp.Transport}

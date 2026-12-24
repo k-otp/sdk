@@ -1,20 +1,27 @@
 import { expect, test } from "bun:test";
+import original from "../fixtures/nine-operation-gaps.json";
 import { fixture } from "../mock/contract";
 import {
   assess,
+  type Baseline,
   baseline,
   type ResultRow,
   type WireEvidence,
 } from "./ci-policy";
-import { stage } from "./common";
+import { config, stage } from "./common";
 
-function evidence(target: string, variant: string) {
-  const gap = baseline.targets[`${target}/${variant}`];
+// Reviewed failures from before Text and Once. They exercise the policy for known
+// gaps, which the current baseline no longer has for any SDK.
+const release: Baseline = original;
+
+function evidence(target: string, variant: string, known: Baseline = baseline) {
+  const gap = known.targets[`${target}/${variant}`];
   const failed = Boolean(gap);
   const row: ResultRow = {
     target,
     inputVariant: variant,
-    ...baseline.metadata,
+    ...known.metadata,
+    inputSha256: config.describedSha256,
     generation: stage("passed"),
     buildOrLoad: stage("passed"),
     wireContract: stage(failed ? "failed" : "passed"),
@@ -54,23 +61,38 @@ function evidence(target: string, variant: string) {
   return { row, wire };
 }
 
-test("all candidate cases must pass; raw compatibility flags remain failed", () => {
+test("raw clients must pass all cases without the compatibility overlay", () => {
+  const good = evidence("Java", "raw");
+  expect(assess(good.row, good.wire, null).compatibilityPassed).toBe(true);
+  expect(assess(good.row, good.wire, null).validationPassed).toBe(true);
+  const altered = structuredClone(baseline);
+  const historic = release.targets["Java/raw"];
+  if (!historic) throw new Error("Missing Java baseline");
+  altered.targets["Java/raw"] = historic;
+  expect(assess(good.row, good.wire, null, altered).errors).toContain(
+    "SDK contracts cannot allow known compatibility failures",
+  );
+  good.row.inputSha256 = "overlaid";
+  expect(assess(good.row, good.wire, null).validationPassed).toBe(false);
+});
+
+test("the release comparison keeps its reviewed failure signatures", () => {
   const good = evidence("TypeScript", "overlay");
   expect(assess(good.row, good.wire, null).validationPassed).toBe(true);
-  const raw = evidence("Java", "raw");
-  const verdict = assess(raw.row, raw.wire, null);
+  const raw = evidence("Java", "raw", release);
+  const verdict = assess(raw.row, raw.wire, null, release);
   expect(verdict.validationPassed).toBe(true);
   expect(verdict.compatibilityPassed).toBe(false);
   expect(raw.row.wireContract.status).toBe("failed");
 });
 
 test("a new failure cannot hide behind a raw negative regression", () => {
-  const { row, wire } = evidence("Java", "raw");
+  const { row, wire } = evidence("Java", "raw", release);
   const first = wire.cases[0];
   if (!first) throw new Error("Missing first fixture case");
   first.status = "failed";
   first.failures = ["bearer credential differs"];
-  expect(assess(row, wire, null).validationPassed).toBe(false);
+  expect(assess(row, wire, null, release).validationPassed).toBe(false);
 });
 
 test("installation/build failures, crashes and missing cases stay fatal", () => {
@@ -86,20 +108,24 @@ test("installation/build failures, crashes and missing cases stay fatal", () => 
 });
 
 test("changed failure signatures and unexpected fixes need baseline review", () => {
-  const sample = evidence("Java", "raw");
+  const sample = evidence("Java", "raw", release);
   const entry = sample.wire.cases.find((item) => item.status === "failed");
   if (!entry) throw new Error("Missing baseline failure");
   entry.failures = ["new unrelated failure"];
-  expect(assess(sample.row, sample.wire, null).validationPassed).toBe(false);
+  expect(assess(sample.row, sample.wire, null, release).validationPassed).toBe(
+    false,
+  );
   entry.status = "passed";
   entry.failures = [];
-  expect(assess(sample.row, sample.wire, null).validationPassed).toBe(false);
+  expect(assess(sample.row, sample.wire, null, release).validationPassed).toBe(
+    false,
+  );
 });
 
 test("required overlays cannot be added to the known failure inventory", () => {
   const sample = evidence("Ruby", "overlay");
   const modified = structuredClone(baseline);
-  const gap = baseline.targets["Ruby/raw"];
+  const gap = release.targets["Ruby/raw"];
   if (!gap) throw new Error("Missing Ruby baseline");
   modified.targets["Ruby/overlay"] = gap;
   expect(assess(sample.row, sample.wire, null, modified).errors).toContain(

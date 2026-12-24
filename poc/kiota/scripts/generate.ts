@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { compatibilityOverlay } from "../overlays/compat";
+import { describeContract } from "../overlays/describe";
 import {
   codeManifest,
   command,
@@ -28,9 +29,13 @@ const specPath = path.join(root, config.spec);
 const spec = Bun.file(specPath);
 const specText = await spec.text();
 const specObject = JSON.parse(specText);
-let inputSpecPath = specPath;
+// Both variants read the same described contract. Only the overlay relaxes it.
+const described = describeContract(specObject);
+let inputSpecPath = path.join(reports, "openapi-described.json");
+await json(inputSpecPath, described);
+const describedSha256 = sha256(await Bun.file(inputSpecPath).bytes());
 if (variant === "overlay") {
-  const overlay = compatibilityOverlay(specObject, target.language);
+  const overlay = compatibilityOverlay(described, target.language);
   inputSpecPath = path.join(reports, "openapi-overlay.json");
   await json(inputSpecPath, overlay.spec);
   await json(path.join(reports, "overlay-changes.json"), overlay.changes);
@@ -94,6 +99,10 @@ try {
   if (result.specSha256 !== config.specSha256)
     throw new Error(
       "Vendored spec hash changed: review fixtures and targets.json before running",
+    );
+  if (describedSha256 !== config.describedSha256)
+    throw new Error(
+      "Described contract hash changed: review overlays/describe.ts and targets.json before running",
     );
   const supported =
     /<([^>]+)>\s*\(REQUIRED\)/.exec(help.output)?.[1]?.split("|") ?? [];

@@ -5,7 +5,7 @@ to your Gradle repositories and the SDK to your application's dependencies.
 
 ```kotlin
 repositories { mavenCentral() }
-dependencies { implementation("dev.k-otp:kotp-sdk:0.2.1") }
+dependencies { implementation("dev.k-otp:kotp-sdk:0.3.0") }
 ```
 
 For Maven, follow the [Java installation guide](../java/README.md).

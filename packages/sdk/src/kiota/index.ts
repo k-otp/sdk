@@ -1,4 +1,5 @@
 import type { IssueResult, VerifyResult } from "../core/types";
+import type { InboundOperations } from "../server/inbound";
 
 export type { IssueResult, VerifyResult };
 
@@ -44,7 +45,17 @@ export declare class KotpTransportError extends Error {
   readonly outcome: "unknown";
   constructor(cause: unknown);
 }
+type KiotaMethods<Group> = {
+  readonly [K in keyof Group]: Group[K] extends (
+    input: infer I,
+    ...rest: never[]
+  ) => infer R
+    ? (input: I, options?: RequestOptions) => R
+    : never;
+};
 export declare class KotpClient {
+  readonly text: KiotaMethods<InboundOperations["text"]>;
+  readonly once: KiotaMethods<InboundOperations["once"]>;
   constructor(options: ClientOptions);
   issue(
     input: Record<string, unknown>,

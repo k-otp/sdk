@@ -20,6 +20,16 @@ import {
 import { serializeIssuesGetResponse } from "../generated/issues";
 import { serializeWithIssueGetResponse } from "../generated/issues/item";
 import { createKOtpApiClient } from "../generated/kOtpApiClient";
+import {
+  createOnceConfirmInputFromDiscriminatorValue,
+  createOnceIssueInputFromDiscriminatorValue,
+  createTextIssueInputFromDiscriminatorValue,
+  createTextVerifyInputFromDiscriminatorValue,
+  serializeOnceConfirmOutput,
+  serializeOnceIssueOutput,
+  serializeTextIssueOutput,
+  serializeTextVerifyOutput,
+} from "../generated/models";
 import { serializeStatusGetResponse } from "../generated/status";
 import { serializeTemplatesGetResponse } from "../generated/templates";
 import { serializeWithTemplateGetResponse } from "../generated/templates/item";
@@ -109,6 +119,10 @@ type Serializer = (
 ) => void;
 const serializers: Record<string, Serializer> = {
   issue: serializeIssuePostResponse,
+  textIssue: serializeTextIssueOutput,
+  textVerify: serializeTextVerifyOutput,
+  onceIssue: serializeOnceIssueOutput,
+  onceConfirm: serializeOnceConfirmOutput,
   verify: serializeVerifyPostResponse,
   status: serializeStatusGetResponse,
   issues: serializeIssuesGetResponse,
@@ -218,6 +232,18 @@ export class KotpClient {
       otpResult("issue", value),
     );
   }
+  readonly text = {
+    issue: (input: Record<string, unknown>, options: RequestOptions = {}) =>
+      this.send("textIssue", input, {}, "", options),
+    verify: (input: Record<string, unknown>, options: RequestOptions = {}) =>
+      this.send("textVerify", input, {}, "", options),
+  };
+  readonly once = {
+    issue: (input: Record<string, unknown>, options: RequestOptions = {}) =>
+      this.send("onceIssue", input, {}, "", options),
+    confirm: (input: Record<string, unknown>, options: RequestOptions = {}) =>
+      this.send("onceConfirm", input, {}, "", options),
+  };
   verify(input: Record<string, unknown>, options: RequestOptions = {}) {
     return this.send("verify", input, {}, "", options).then((value) =>
       otpResult("verify", value),
@@ -272,7 +298,7 @@ export class KotpClient {
       queryParameters: query,
     };
     let key = "";
-    if (operation === "issue") {
+    if (["issue", "textIssue", "onceIssue"].includes(operation)) {
       key =
         typeof input.idempotencyKey === "string"
           ? input.idempotencyKey.trim()
@@ -281,7 +307,8 @@ export class KotpClient {
         throw new TypeError("Invalid issue idempotency key before HTTP");
       headers["Idempotency-Key"] = key;
       // Deprecated (see `RequestOptions.origin`), kept for compatibility.
-      if (options.origin) headers.Origin = options.origin;
+      if (operation === "issue" && options.origin)
+        headers.Origin = options.origin;
     }
     const call = () => {
       switch (operation) {
@@ -291,6 +318,32 @@ export class KotpClient {
               { ...input, idempotencyKey: key },
               createIssuePostRequestBodyFromDiscriminatorValue,
             ),
+            config,
+          );
+        case "textIssue":
+          return this.api.text.issue.post(
+            model(
+              { ...input, idempotencyKey: key },
+              createTextIssueInputFromDiscriminatorValue,
+            ),
+            config,
+          );
+        case "textVerify":
+          return this.api.text.verify.post(
+            model(input, createTextVerifyInputFromDiscriminatorValue),
+            config,
+          );
+        case "onceIssue":
+          return this.api.once.issue.post(
+            model(
+              { ...input, idempotencyKey: key },
+              createOnceIssueInputFromDiscriminatorValue,
+            ),
+            config,
+          );
+        case "onceConfirm":
+          return this.api.once.confirm.post(
+            model(input, createOnceConfirmInputFromDiscriminatorValue),
             config,
           );
         case "verify":

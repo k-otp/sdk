@@ -38,6 +38,10 @@ fun configure(config: BaseRequestConfiguration, test: JsonObject) {
 fun call(client: KOtpApiClient, test: JsonObject): Parsable? {
     val query = test.getAsJsonObject("query")
     return when (test.get("operation").asString) {
+        "textIssue" -> client.text().issue().post(model(test.get("request"), dev.kotp.sdk.generated.models.TextIssueInput::createFromDiscriminatorValue)) { c -> configure(c, test); c.headers.add("Idempotency-Key", test.getAsJsonObject("request").get("idempotencyKey").asString) }
+        "textVerify" -> client.text().verify().post(model(test.get("request"), dev.kotp.sdk.generated.models.TextVerifyInput::createFromDiscriminatorValue)) { c -> configure(c, test) }
+        "onceIssue" -> client.once().issue().post(model(test.get("request"), dev.kotp.sdk.generated.models.OnceIssueInput::createFromDiscriminatorValue)) { c -> configure(c, test); c.headers.add("Idempotency-Key", test.getAsJsonObject("request").get("idempotencyKey").asString) }
+        "onceConfirm" -> client.once().confirm().post(model(test.get("request"), dev.kotp.sdk.generated.models.OnceConfirmInput::createFromDiscriminatorValue)) { c -> configure(c, test) }
         "issue" -> {
             val input = test.getAsJsonObject("request").deepCopy()
             val key = input.get("idempotencyKey")?.asString?.trim() ?: ""

@@ -55,6 +55,20 @@ async def call(client, test):
     config.headers.add("X-Poc-Case", test["id"])
     query = test["query"]
     operation = test["operation"]
+    if operation == "textIssue":
+        from kotp_sdk_generated.models.text_issue_input import TextIssueInput
+        config.headers.add("Idempotency-Key", test["request"]["idempotencyKey"])
+        return await client.text.issue.post(model(test["request"], TextIssueInput), config)
+    if operation == "textVerify":
+        from kotp_sdk_generated.models.text_verify_input import TextVerifyInput
+        return await client.text.verify.post(model(test["request"], TextVerifyInput), config)
+    if operation == "onceIssue":
+        from kotp_sdk_generated.models.once_issue_input import OnceIssueInput
+        config.headers.add("Idempotency-Key", test["request"]["idempotencyKey"])
+        return await client.once.issue.post(model(test["request"], OnceIssueInput), config)
+    if operation == "onceConfirm":
+        from kotp_sdk_generated.models.once_confirm_input import OnceConfirmInput
+        return await client.once.confirm.post(model(test["request"], OnceConfirmInput), config)
     if operation == "issue":
         raw_key = test["request"].get("idempotencyKey", "")
         key = raw_key.strip()
@@ -98,7 +112,9 @@ async def main():
         adapter = HttpxRequestAdapter(AnonymousAuthenticationProvider(), http_client=http)
         adapter.base_url = base
         client = KOtpApiClient(adapter)
-        for test in fixture["cases"]:
+        # The default-retry probe mutates this transport. Run it after the
+        # single-attempt contract cases so it cannot affect later 429s.
+        for test in sorted(fixture["cases"], key=lambda t: bool(t.get("defaultRetryProbe"))):
             observation = {"id": test["id"]}
             if test.get("defaultRetryProbe"):
                 KiotaClientFactory.create_with_default_middleware(http)

@@ -15,8 +15,11 @@ import (
 	"github.com/k-otp/sdk/sdks/go/generated/creditledger"
 	"github.com/k-otp/sdk/sdks/go/generated/issue"
 	"github.com/k-otp/sdk/sdks/go/generated/issues"
+	"github.com/k-otp/sdk/sdks/go/generated/models"
+	"github.com/k-otp/sdk/sdks/go/generated/once"
 	"github.com/k-otp/sdk/sdks/go/generated/status"
 	"github.com/k-otp/sdk/sdks/go/generated/templates"
+	"github.com/k-otp/sdk/sdks/go/generated/text"
 	"github.com/k-otp/sdk/sdks/go/generated/verify"
 	abs "github.com/microsoft/kiota-abstractions-go"
 	auth "github.com/microsoft/kiota-abstractions-go/authentication"
@@ -118,6 +121,18 @@ type callInput struct {
 
 func (c *Client) Issue(ctx context.Context, input json.RawMessage, options RequestOptions) (any, error) {
 	return c.send(ctx, callInput{Operation: "issue", Request: input}, options)
+}
+func (c *Client) TextIssue(ctx context.Context, input json.RawMessage, options RequestOptions) (any, error) {
+	return c.send(ctx, callInput{Operation: "textIssue", Request: input}, options)
+}
+func (c *Client) TextVerify(ctx context.Context, input json.RawMessage, options RequestOptions) (any, error) {
+	return c.send(ctx, callInput{Operation: "textVerify", Request: input}, options)
+}
+func (c *Client) OnceIssue(ctx context.Context, input json.RawMessage, options RequestOptions) (any, error) {
+	return c.send(ctx, callInput{Operation: "onceIssue", Request: input}, options)
+}
+func (c *Client) OnceConfirm(ctx context.Context, input json.RawMessage, options RequestOptions) (any, error) {
+	return c.send(ctx, callInput{Operation: "onceConfirm", Request: input}, options)
 }
 func (c *Client) Verify(ctx context.Context, input json.RawMessage, options RequestOptions) (any, error) {
 	return c.send(ctx, callInput{Operation: "verify", Request: input}, options)
@@ -278,8 +293,7 @@ func call(client *sdk.KOtpApiClient, request callInput, options RequestOptions, 
 	for key, value := range options.Headers {
 		headers.Add(key, value)
 	}
-	switch request.Operation {
-	case "issue":
+	if request.Operation == "issue" || request.Operation == "textIssue" || request.Operation == "onceIssue" {
 		var input map[string]json.RawMessage
 		if err := json.Unmarshal(request.Request, &input); err != nil {
 			return nil, err
@@ -296,15 +310,42 @@ func call(client *sdk.KOtpApiClient, request callInput, options RequestOptions, 
 		if !valid {
 			return nil, ConfigurationError{errors.New("invalid idempotency key before HTTP")}
 		}
-		data, _ := json.Marshal(input)
-		parsed, err := model(data, issue.CreateIssuePostRequestBodyFromDiscriminatorValue)
+		input["idempotencyKey"], _ = json.Marshal(key)
+		request.Request, _ = json.Marshal(input)
+		headers.Add("Idempotency-Key", key)
+	}
+	switch request.Operation {
+	case "issue":
+		parsed, err := model(request.Request, issue.CreateIssuePostRequestBodyFromDiscriminatorValue)
 		if err != nil {
 			return nil, err
 		}
 		body := parsed.(*issue.IssuePostRequestBody)
-		body.SetIdempotencyKey(&key)
-		headers.Add("Idempotency-Key", key)
 		return client.Issue().PostAsIssuePostResponse(ctx, body, &issue.IssueRequestBuilderPostRequestConfiguration{Headers: headers})
+	case "textIssue":
+		body, err := model(request.Request, models.CreateTextIssueInputFromDiscriminatorValue)
+		if err != nil {
+			return nil, err
+		}
+		return client.Text().Issue().Post(ctx, body.(models.TextIssueInputable), &text.IssueRequestBuilderPostRequestConfiguration{Headers: headers})
+	case "textVerify":
+		body, err := model(request.Request, models.CreateTextVerifyInputFromDiscriminatorValue)
+		if err != nil {
+			return nil, err
+		}
+		return client.Text().Verify().Post(ctx, body.(models.TextVerifyInputable), &text.VerifyRequestBuilderPostRequestConfiguration{Headers: headers})
+	case "onceIssue":
+		body, err := model(request.Request, models.CreateOnceIssueInputFromDiscriminatorValue)
+		if err != nil {
+			return nil, err
+		}
+		return client.Once().Issue().Post(ctx, body.(models.OnceIssueInputable), &once.IssueRequestBuilderPostRequestConfiguration{Headers: headers})
+	case "onceConfirm":
+		body, err := model(request.Request, models.CreateOnceConfirmInputFromDiscriminatorValue)
+		if err != nil {
+			return nil, err
+		}
+		return client.Once().Confirm().Post(ctx, body.(models.OnceConfirmInputable), &once.ConfirmRequestBuilderPostRequestConfiguration{Headers: headers})
 	case "verify":
 		body, err := model(request.Request, verify.CreateVerifyPostRequestBodyFromDiscriminatorValue)
 		if err != nil {
