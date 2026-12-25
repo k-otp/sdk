@@ -63,8 +63,8 @@ jobs:
         if: matrix.target == 'Java' || matrix.target == 'Kotlin'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
-          java-version: "21.0.13+100000002.0.LTS"
+          distribution: corretto
+          java-version: "21.0.13.1.2"
       - name: Setup checksum-verified Maven
         if: matrix.target == 'Java' || matrix.target == 'Kotlin'
         run: bash poc/kiota/scripts/setup-maven.sh

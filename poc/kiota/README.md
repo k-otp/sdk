@@ -78,7 +78,7 @@ in result JSON and logs). The action and CLI are separate pins:
 | Target | Native toolchain | Main Kiota runtime pin |
 | --- | --- | --- |
 | CSharp | .NET SDK 8.0.428 | Bundle 2.2.0 + NuGet lock |
-| Java / Kotlin | Temurin 21.0.13.1+2, Maven 3.10.2, Kotlin 2.5.0 | Java bundle/serializers 1.11.1; Jakarta annotations 3.0.0 |
+| Java / Kotlin | Amazon Corretto 21.0.13.1.2, Maven 3.10.2, Kotlin 2.5.0 | Java bundle/serializers 1.11.1; Jakarta annotations 3.0.0 |
 | PHP | PHP 8.4.28, Composer 2.11.4 | Bundle 2.3.1 + Composer lock |
 | Go | Go 1.27.5 | Abstractions 1.11.1, HTTP 1.5.7 + module sums |
 | Python | Python 3.13.18 | Bundle 1.19.1 + exact hash-locked requirements |
