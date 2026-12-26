@@ -11,6 +11,7 @@ subpath per use:
 | --- | --- |
 | [`@k-otp/sdk`](./packages/sdk/README.md) (= `@k-otp/sdk/core`) | `issue` / `verify` from browsers (`pk_` key), SSR and edge. Framework-agnostic. |
 | [`@k-otp/sdk/server`](./docs/reference/server.md) | Every public `/v1` operation (status, history, ledger, balance, templates, [Text and Once](#text-and-once)) from Node.js, Bun, Deno or Workers with an `sk_` key. Credit is one wallet per organization (API 1.4.0). Never bundled for browsers. |
+| [`@k-otp/sdk/text`](./docs/text.md) | Check a number by a text that the visitor sends, from a page with a `pk_` key: a finished screen (QR code, link to the messaging app), or the client and flow for your own. Also as a `<script>` bundle (`window.KOtpText`). |
 | [`@k-otp/sdk/react`](./docs/reference/react.md) | React 18/19 hooks: `OtpProvider`, `useOtpIssue`, `useOtpVerify`, `useOtpFlow` (resend cooldown + idempotency keys). |
 | [`@k-otp/sdk/vue`](./docs/reference/vue.md) | Vue 3 plugin and composables: `createOtpPlugin`, `useOtp`, `useOtpFlow`. |
 | [`@k-otp/sdk/svelte`](./docs/reference/svelte.md) | Svelte 4/5 stores: `createOtpStores`, flow store, `use:otpForm`. |
@@ -74,7 +75,7 @@ Static site:
 With these two the person texts you, and the API checks the sending number.
 No code is sent to them.
 
-- **Text** checks a Korean mobile number at sign-up.
+- **Text** checks a Korean mobile number at sign-up or on an inquiry.
 - **Once** accepts one entry per mobile number in a campaign. You never ask for the number.
 
 ```ts
@@ -92,8 +93,9 @@ const { issueId, action } = await otp.text.issue({
 const { verified } = await otp.text.verify({ issueId }); // when they say it is sent; never poll
 ```
 
-Both run on your server with a live `sk_` key and their own scopes. They have
-no test mode and use a prepaid balance separate from credits. Neither is
+Both run on your server with a live `sk_` key and their own scopes. Text can also
+run in a page with a `pk_` key, where the visitor can change the result: see
+[Check a number by text](./docs/text.md). They have no test mode and use a prepaid balance separate from credits. Neither is
 real-name verification. See the
 [server reference](./docs/reference/server.md#text-and-once).
 

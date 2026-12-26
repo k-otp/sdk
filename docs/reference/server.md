@@ -138,7 +138,7 @@ export default {
 | `getBalance()` | `GET /v1/balance` | Credit balance (`currency: "CREDIT"`) plus `walletId`, `walletScope`, `organizationId?`. See [Credit wallet](#credit-wallet-organization-wide). |
 | `listTemplates()` | `GET /v1/templates` | Whitelisted templates + `defaultTemplateId`. `channelSupport` is `["alimtalk"]`, or `[]` while the template has no approved AlimTalk code (then `issue` rejects it with `TEMPLATE_NOT_AVAILABLE`). |
 | `getTemplate({ templateId })` | `GET /v1/templates/{templateId}` | Includes the `variables` schema for `templateVariables`. |
-| `text.issue(input)` | `POST /v1/text/issue` | Ask for a text from a mobile number at sign-up. `idempotencyKey` required. See [Text and Once](#text-and-once). |
+| `text.issue(input)` | `POST /v1/text/issue` | Ask for a text from a mobile number. `idempotencyKey` required. See [Text and Once](#text-and-once). |
 | `text.verify({ issueId })` | `POST /v1/text/verify` | `verified: false` while no matching text has arrived. |
 | `once.issue(input)` | `POST /v1/once/issue` | Start one campaign entry. `idempotencyKey` required. |
 | `once.confirm({ issueId })` | `POST /v1/once/confirm` | `status`: `pending`, `accepted` (with `entryId`) or `duplicate`. |
@@ -205,7 +205,7 @@ wallet.organizationId; // set when walletScope is "organization"
 API 2.6.0+. The person texts you, and the API checks the sending number and the
 message. No code is sent to them.
 
-- **Text** (`otp.text`) checks a Korean mobile number at sign-up.
+- **Text** (`otp.text`) checks a Korean mobile number at sign-up or on an inquiry.
 - **Once** (`otp.once`) accepts one entry per mobile number in a campaign,
   without asking for the number.
 
@@ -213,7 +213,9 @@ What you need:
 
 - A live `sk_` key with the operation's own scope: `otp:text:issue`,
   `otp:text:verify`, `otp:once:issue`, `otp:once:confirm`. Keys do not get these
-  scopes by default. Call them from your server only, never from a browser or app.
+  scopes by default. Never put an `sk_` key in a browser or app. A page without a
+  server can check a number with a `pk_` key instead: see
+  [Check a number by text](../text.md). Once is server only.
 - An app with an approved service name.
 - Prepaid Text and Once balance. It is separate from the credit wallet, so
   `getBalance()` does not show it. One unit is used by the first successful
@@ -227,7 +229,7 @@ There is no test mode: `sk_test_` keys get 403 (`test_key_unsupported`), and
 ```ts
 const { issueId, action } = await otp.text.issue({
   phoneNumber: "01012345678", // 010 and eight digits
-  purpose: "signup",          // the only purpose
+  purpose: "signup",          // or "contact" (API 2.7.0+)
   idempotencyKey,             // persist it and reuse it on every retry
 });
 if (action?.type === "compose_text") {
@@ -238,15 +240,14 @@ if (action?.type === "compose_text") {
 const { verified } = await otp.text.verify({ issueId });
 ```
 
-- Save `issueId` on your server with the sign-up session that started it.
+- Save `issueId` on your server with the session that started it.
 - The text must arrive within 180 seconds (`receiveExpiresAt`). Call
   `text.verify` within 600 seconds after it arrives.
 - `verified: false` means that no matching text has arrived yet. Let the person
   check again; never poll.
 - Show your service name and the purpose next to the text, and tell people never
   to send a code they received somewhere else.
-- Use it for sign-up only, not to sign someone in, reset a password or approve a
-  payment. It shows which number sent the text. It is not real-name verification.
+- Do not use it to sign someone in, reset a password or approve a payment. It shows which number sent the text. It is not real-name verification.
 
 #### Once
 

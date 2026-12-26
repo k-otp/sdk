@@ -12,7 +12,7 @@ const issued = (issueId: string) => ({
   action: { type: "simulate" },
 });
 
-describe("server-only text verification and Once", () => {
+describe("text verification and Once on a server", () => {
   test("retains the server marker and decimal delay without copying arbitrary headers", () => {
     const limited = otpErrorFromResponse(
       429,

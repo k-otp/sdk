@@ -139,7 +139,7 @@ export const getTemplateProcedure: OtpContractProcedure<
   operationId: "otp.getTemplate",
 });
 
-/** `POST /text/issue` (`sk_` only). */
+/** `POST /text/issue`. */
 export const textIssueProcedure: OtpContractProcedure<
   DetailedInput<"textIssue">,
   Output<"textIssue">
@@ -150,7 +150,7 @@ export const textIssueProcedure: OtpContractProcedure<
   inputStructure: "detailed",
 });
 
-/** `POST /text/verify` (`sk_` only). */
+/** `POST /text/verify`. */
 export const textVerifyProcedure: OtpContractProcedure<
   CompactInput<"textVerify">,
   Output<"textVerify">
@@ -185,12 +185,12 @@ export const onceConfirmProcedure: OtpContractProcedure<
 export type OtpPublicContract = {
   issue: typeof issueProcedure;
   verify: typeof verifyProcedure;
+  textIssue: typeof textIssueProcedure;
+  textVerify: typeof textVerifyProcedure;
 };
 
 /** Every public `/v1` operation (server-side `sk_` secret key). */
 export type OtpServerContract = OtpPublicContract & {
-  textIssue: typeof textIssueProcedure;
-  textVerify: typeof textVerifyProcedure;
   onceIssue: typeof onceIssueProcedure;
   onceConfirm: typeof onceConfirmProcedure;
   status: typeof statusProcedure;
@@ -202,17 +202,17 @@ export type OtpServerContract = OtpPublicContract & {
   getTemplate: typeof getTemplateProcedure;
 };
 
-/** Contract for `issue`/`verify` (usable with a `pk_` key). */
+/** Contract for `issue`/`verify` and Text (usable with a `pk_` key). */
 export const otpPublicContract: OtpPublicContract = {
   issue: issueProcedure,
   verify: verifyProcedure,
+  textIssue: textIssueProcedure,
+  textVerify: textVerifyProcedure,
 };
 
 /** Contract for all public operations. */
 export const otpServerContract: OtpServerContract = {
   ...otpPublicContract,
-  textIssue: textIssueProcedure,
-  textVerify: textVerifyProcedure,
   onceIssue: onceIssueProcedure,
   onceConfirm: onceConfirmProcedure,
   status: statusProcedure,

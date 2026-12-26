@@ -22,9 +22,9 @@ variables, Workers secrets, a secret manager).
   credits, but they read and create your app's test data and count against
   its daily test budgets. Keep them in CI secrets.
 - Text and Once ([reference](./reference/server.md#text-and-once)) work only
-  with live `sk_` keys that have their scopes (`otp:text:issue`,
-  `otp:text:verify`, `otp:once:issue`, `otp:once:confirm`). Give those scopes only
-  to the key that needs them. Never log `action.destination` or `action.body`,
+  with live keys that have their scopes (`otp:text:issue`, `otp:text:verify`,
+  `otp:once:issue`, `otp:once:confirm`). Give those scopes only to the key that
+  needs them. Text also accepts a [`pk_` key](./text.md), Once does not. Never log `action.destination` or `action.body`,
   and never let a browser choose the `campaignId`.
 - Rotate a key immediately if it was ever exposed.
 
@@ -81,6 +81,10 @@ your backend grants access based on it, confirm server-side: call `verify`
 from your backend, or check `getStatus({ issueId })` with an `sk_` key
 (`verificationStatus: "verified"`), and bind the `issueId` to the user session
 that requested it.
+
+The same holds for [Text with a `pk_` key](./text.md): the visitor can change what
+the page reports. Call `text.issue` and `text.verify` from your backend when an
+account or a benefit depends on the number.
 
 ## CDN usage
 

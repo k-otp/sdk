@@ -91,6 +91,16 @@
         "default": "./dist/testing.cjs"
       }
     },
+    "./text": {
+      "import": {
+        "types": "./dist/text.d.ts",
+        "default": "./dist/text.js"
+      },
+      "require": {
+        "types": "./dist/text.d.cts",
+        "default": "./dist/text.cjs"
+      }
+    },
     "./server": {
       "workerd": {
         "import": {
@@ -261,6 +271,8 @@
     "./ui/theme.css": "./dist/ui/theme.css",
     "./k-otp.iife.js": "./dist/k-otp.iife.js",
     "./k-otp.iife.min.js": "./dist/k-otp.iife.min.js",
+    "./k-otp-text.iife.js": "./dist/k-otp-text.iife.js",
+    "./k-otp-text.iife.min.js": "./dist/k-otp-text.iife.min.js",
     "./package.json": "./package.json"
   },
   "files": [

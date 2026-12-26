@@ -1,4 +1,4 @@
-import { defineConfig } from "tsdown";
+import { defineConfig, type UserConfig } from "tsdown";
 import pkg from "./package.json" with { type: "json" };
 
 const shared = {
@@ -26,6 +26,7 @@ const entries = {
   contract: "src/core/contract.ts",
   testing: "src/testing/index.ts",
   server: "src/server/index.ts",
+  text: "src/text/index.ts",
   react: "src/react/index.ts",
   vue: "src/vue/index.ts",
   svelte: "src/svelte/index.ts",
@@ -63,6 +64,28 @@ const reactClientBanner = (chunk: {
     chunk.moduleIds.some((id) => REACT_SOURCES.test(id)))
     ? '"use client";'
     : "";
+
+/** `dist/<name>.iife.js` and `.min.js`, exposing `window.<globalName>`. */
+const cdnBundles = (
+  name: string,
+  source: string,
+  globalName: string,
+): UserConfig[] => {
+  const bundle: UserConfig = {
+    ...shared,
+    entry: { [name]: source },
+    format: "iife",
+    globalName,
+    platform: "browser",
+    deps: { alwaysBundle: [/.*/], onlyBundle: false },
+    dts: false,
+  };
+  return [
+    // The unminified bundle is already readable; skip its source map.
+    { ...bundle, sourcemap: false, outExtensions: () => ({ js: ".js" }) },
+    { ...bundle, minify: true, outExtensions: () => ({ js: ".min.js" }) },
+  ];
+};
 
 export default defineConfig([
   // npm entry points: ESM with .d.ts. `server.browser` is what
@@ -114,28 +137,7 @@ export default defineConfig([
     outputOptions: { banner: "#!/usr/bin/env node" },
     outExtensions: () => ({ js: ".js" }),
   },
-  // CDN bundle for <script> tags: exposes `window.KOtp`, bundles oRPC.
-  {
-    ...shared,
-    entry: { "k-otp": "src/iife.ts" },
-    format: "iife",
-    globalName: "KOtp",
-    platform: "browser",
-    deps: { alwaysBundle: [/.*/], onlyBundle: false },
-    dts: false,
-    // The unminified bundle is already readable; skip its source map.
-    sourcemap: false,
-    outExtensions: () => ({ js: ".js" }),
-  },
-  {
-    ...shared,
-    entry: { "k-otp": "src/iife.ts" },
-    format: "iife",
-    globalName: "KOtp",
-    platform: "browser",
-    deps: { alwaysBundle: [/.*/], onlyBundle: false },
-    minify: true,
-    dts: false,
-    outExtensions: () => ({ js: ".min.js" }),
-  },
+  // CDN bundles for <script> tags, oRPC included.
+  ...cdnBundles("k-otp", "src/iife.ts", "KOtp"),
+  ...cdnBundles("k-otp-text", "src/text/index.ts", "KOtpText"),
 ]);

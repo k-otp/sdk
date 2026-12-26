@@ -538,8 +538,8 @@ export type OnceIssueInput = {
 export type TextIssueInput = {
   /** Expected Korean mobile number, 010 followed by eight digits. Test numbers (010000000xx) are refused. */
   phoneNumber: string;
-  /** The first release supports signup only. */
-  purpose: "signup";
+  /** Why you check the number: `signup` for a new account, `contact` for an inquiry, a quote or a booking. It does not change how the check works. */
+  purpose: "signup" | "contact";
   /** Optional body copy of the required Idempotency-Key header. If present, the two values must match. */
   idempotencyKey?: string;
 };
@@ -571,7 +571,7 @@ export type OnceIssueOutput = {
 
 /** The initial response contains an action. A replay after matching or expiry omits the action. */
 export type TextIssueOutput = {
-  /** Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority. */
+  /** Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it, or in the page when you use a browser key. Possession of an ID grants no authority. */
   issueId: string;
   /** Exclusive deadline for the first valid message, 180 seconds after issuance. A match starts a separate 600-second confirmation window. */
   receiveExpiresAt: string;
@@ -584,7 +584,7 @@ export type OnceConfirmInput = {
 };
 
 export type TextVerifyInput = {
-  /** Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority. */
+  /** Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it, or in the page when you use a browser key. Possession of an ID grants no authority. */
   issueId: string;
 };
 

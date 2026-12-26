@@ -1,10 +1,11 @@
 import { OpenAPILink } from "@orpc/openapi-client/fetch";
-import { otpPublicContract } from "./contract";
+import { type OtpPublicContract, otpPublicContract } from "./contract";
 import { isBrowser } from "./env";
 import { issueWith, verifyWith } from "./operations";
 import {
   createOtpTransport,
   type OtpRequestOptions,
+  type OtpTransport,
   type OtpTransportOptions,
 } from "./transport";
 import type {
@@ -39,15 +40,11 @@ export type OtpClient = {
   ) => Promise<VerifyResult>;
 };
 
-/**
- * Creates an `issue`/`verify` client. Creation performs no I/O and never
- * touches `window` beyond a lazy environment check, so it is SSR-safe.
- *
- * In browsers use a `pk_` public key whose allowed origins include the exact
- * page origin (scheme + host + port).
- */
-export const createOtpClient = (options: OtpClientOptions): OtpClient => {
-  const transport = createOtpTransport(otpPublicContract, options, {
+/** Transport of the browser clients: `pk_` keys, `sk_` refused in a page. */
+export const createPublicTransport = (
+  options: OtpClientOptions,
+): OtpTransport<OtpPublicContract> =>
+  createOtpTransport(otpPublicContract, options, {
     createLink: (contract, config) => new OpenAPILink(contract, config),
     validateApiKey: (apiKey) => {
       if (
@@ -61,6 +58,16 @@ export const createOtpClient = (options: OtpClientOptions): OtpClient => {
       }
     },
   });
+
+/**
+ * Creates an `issue`/`verify` client. Creation performs no I/O and never
+ * touches `window` beyond a lazy environment check, so it is SSR-safe.
+ *
+ * In browsers use a `pk_` public key whose allowed origins include the exact
+ * page origin (scheme + host + port).
+ */
+export const createOtpClient = (options: OtpClientOptions): OtpClient => {
+  const transport = createPublicTransport(options);
   return {
     issue: (input, requestOptions) =>
       issueWith(transport, input, requestOptions),

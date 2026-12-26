@@ -203,6 +203,8 @@ const browserGlobals = {
   queueMicrotask,
   setTimeout,
   clearTimeout,
+  setInterval,
+  clearInterval,
   crypto: globalThis.crypto,
   console,
   document: {},
@@ -248,6 +250,42 @@ for (const file of ["k-otp.iife.js", "k-otp.iife.min.js"]) {
   assert.deepEqual(flowResult.data, issueOutput, file);
   assert.equal(flowResult.cooldownRemainingMs > 0, true, file);
   console.log(`ok - iife ${file} (window.KOtp, KOtp.createOtpFlow)`);
+}
+
+// The number check by text: the CDN bundles and both package builds.
+const textDraft = {
+  issueId: `txt_${"a".repeat(32)}`,
+  receiveExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+  action: { type: "compose_text", destination: "0200000000", body: "SMOKE" },
+};
+const textFetch = async () => Response.json(textDraft);
+const textBundles = ["k-otp-text.iife.js", "k-otp-text.iife.min.js"].map(
+  (file) => {
+    const context = vm.createContext({ ...browserGlobals });
+    context.window = context;
+    vm.runInContext(
+      readFileSync(require.resolve(`@k-otp/sdk/${file}`), "utf8"),
+      context,
+    );
+    return [`iife ${file} (window.KOtpText)`, context.KOtpText];
+  },
+);
+for (const [label, mod] of [
+  ...textBundles,
+  ["text esm", await import("@k-otp/sdk/text")],
+  ["text cjs", require("@k-otp/sdk/text")],
+]) {
+  const flow = mod.createTextFlow(
+    mod.createTextClient({ apiKey: "pk_smoke", fetch: textFetch }),
+  );
+  const state = await flow.start({
+    phoneNumber: "01012345678",
+    purpose: "contact",
+  });
+  assert.equal(state.error, undefined, label);
+  assert.equal(state.message.body, "SMOKE", label);
+  assert.equal(typeof mod.mountTextVerification, "function", label);
+  console.log(`ok - ${label}`);
 }
 
 for (const [label, mod] of [

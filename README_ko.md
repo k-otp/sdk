@@ -11,6 +11,7 @@ npm 패키지는 [`@k-otp/sdk`](./packages/sdk) 하나이며, 용도별 서브�
 | --- | --- |
 | [`@k-otp/sdk`](./packages/sdk/README.md) (= `@k-otp/sdk/core`) | 브라우저(`pk_` 키)·SSR·엣지에서 `issue` / `verify`. 프레임워크 무관. |
 | [`@k-otp/sdk/server`](./docs/reference/server.md) | Node.js, Bun, Deno, Workers에서 `sk_` 키로 모든 공개 `/v1` 기능(상태, 발급 이력, 원장, 잔액, 템플릿, [문자 발신 인증과 번호당 1회 참여](#문자-발신-인증text과-번호당-1회-참여once)) 호출. 크레딧은 조직 단위 지갑 하나입니다(API 1.4.0). 브라우저 번들에는 포함되지 않습니다. |
+| [`@k-otp/sdk/text`](./docs/text.md) | 방문자가 보낸 문자로 휴대폰 번호 확인. `pk_` 키로 페이지에서 바로 사용합니다. 완성된 화면(QR 코드, 문자 앱 열기 버튼)과 직접 화면을 만들 때 쓰는 클라이언트·상태 관리. `<script>` 번들(`window.KOtpText`)도 있습니다. |
 | [`@k-otp/sdk/react`](./docs/reference/react.md) | React 18/19 훅: `OtpProvider`, `useOtpIssue`, `useOtpVerify`, `useOtpFlow`(재발송 쿨다운 + 멱등키 관리). |
 | [`@k-otp/sdk/vue`](./docs/reference/vue.md) | Vue 3 플러그인·컴포저블: `createOtpPlugin`, `useOtp`, `useOtpFlow`. |
 | [`@k-otp/sdk/svelte`](./docs/reference/svelte.md) | Svelte 4/5 스토어: `createOtpStores`, 플로우 스토어, `use:otpForm`. |
@@ -59,7 +60,7 @@ const { verified, reasonCode } = await otp.verify({ issueId, code: "123456" });
 두 기능은 사용자가 직접 문자를 보내고, API가 발신번호를 확인하는 방식입니다. 사용자에게 인증번호를
 보내지 않습니다.
 
-- **문자 발신 인증(Text)**: 회원가입 때 휴대폰 번호를 확인합니다.
+- **문자 발신 인증(Text)**: 회원가입이나 문의 때 휴대폰 번호를 확인합니다.
 - **번호당 1회 참여(Once)**: 캠페인마다 휴대폰 번호당 한 번만 참여를 받습니다. 번호를 입력받지 않습니다.
 
 ```ts
@@ -77,7 +78,9 @@ const { issueId, action } = await otp.text.issue({
 const { verified } = await otp.text.verify({ issueId }); // 사용자가 보냈다고 할 때 호출, 반복 조회 금지
 ```
 
-서버에서 live `sk_` 키로만 호출하며 전용 권한(scope)이 필요합니다. 테스트 모드는 없고, 크레딧과 별도인
+서버에서 live `sk_` 키로 호출하며 전용 권한(scope)이 필요합니다. 문자 발신 인증은 `pk_` 키로 페이지에서
+바로 쓸 수도 있습니다. 이때는 방문자가 결과를 바꿀 수 있으므로, 계정이나 혜택이 걸린 확인은 서버에서
+하세요([문자로 번호 확인](./docs/text.md), 영어). 테스트 모드는 없고, 크레딧과 별도인
 선불 건수를 사용합니다. 본인인증(실명 확인)이 아닙니다. 자세한 내용은
 [서버 레퍼런스](./docs/reference/server.md#text-and-once)(영어)를 참고하세요.
 

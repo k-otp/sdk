@@ -7,7 +7,7 @@
  *   export (`export *`, so new exports are measured automatically),
  *   dependencies included. This is the worst case; apps that import less
  *   ship less.
- * - IIFE: the CDN bundle `dist/k-otp.iife.min.js`.
+ * - IIFE: the CDN bundles `dist/k-otp.iife.min.js` and `k-otp-text.iife.min.js`.
  * - `/react`, `/vue`, `/svelte`, `/ui/react`, `/ui/vue`, `/ui/svelte`: once
  *   alone (the subpath's own code: the built files whose source maps point
  *   into its own `src/` directory; the rest of the SDK and the framework
@@ -52,6 +52,9 @@ const BUDGETS = {
   headless: 4 * 1024,
   // Includes the headless flow (KOtp.createOtpFlow).
   iife: 14.5 * 1024,
+  // The whole number check by text: client, flow, screen, QR code and both
+  // KO/EN texts, core included.
+  text: 21 * 1024,
   // A framework hooks subpath's own code.
   adapter: 2 * 1024,
   // What an app ships for OTP with an adapter (SDK chunks included,
@@ -74,7 +77,8 @@ const BUDGETS = {
   uiAdapterWithAll: 26 * 1024,
   // The `.svelte` sources (uncompiled; the app compiles them).
   uiSvelteSources: 4 * 1024,
-  theme: 4 * 1024,
+  // Raised from 4 kB for the parts of the number check by text.
+  theme: 4.75 * 1024,
   // Server client with every public /v1 operation (Node target).
   server: 14 * 1024,
   // Test-mode helpers and the in-memory API simulator (createMockTransport).
@@ -388,6 +392,17 @@ try {
       ).arrayBuffer(),
     ),
     BUDGETS.iife,
+  ]);
+
+  await whole("@k-otp/sdk/text", "text.js", BUDGETS.text, { noUi: false });
+  rows.push([
+    "@k-otp/sdk/k-otp-text.iife.min.js (CDN)",
+    Buffer.from(
+      await Bun.file(
+        await built(path.join(dist, "k-otp-text.iife.min.js")),
+      ).arrayBuffer(),
+    ),
+    BUDGETS.text,
   ]);
 
   const measure = async (

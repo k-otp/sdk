@@ -8,6 +8,7 @@ with automatic SMS fallback, and verifies them. Everything ships in one package,
 | --- | --- | --- | --- |
 | [`@k-otp/sdk`](../packages/sdk/README.md) | Browser, SSR, edge, server | `pk_` (browser) or `sk_` (server) | `issue`, `verify` |
 | [`@k-otp/sdk/server`](./reference/server.md) | Node.js, Bun, Deno, Workers | `sk_` only | everything in `/v1`, including [Text and Once](./reference/server.md#text-and-once) |
+| [`@k-otp/sdk/text`](./text.md) | Browser | `pk_` | Text: check a number by a text that the visitor sends |
 | [`@k-otp/sdk/react`](./reference/react.md) | React 18/19 (client components) | `pk_` | `issue`, `verify`, flow |
 | [`@k-otp/sdk/vue`](./reference/vue.md) | Vue >= 3.3 | `pk_` | `issue`, `verify`, flow |
 | [`@k-otp/sdk/svelte`](./reference/svelte.md) | Svelte 4/5 | `pk_` | `issue`, `verify`, flow |
