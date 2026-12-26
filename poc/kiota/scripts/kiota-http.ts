@@ -7,8 +7,8 @@ import { files, json, outputRoot, sha256 } from "./common";
 // Pin the full original .http files, including method, headers and body.
 // A different malformed example must not match the same JSON parse error.
 const digest = {
-  raw: "2d2fca886556f098408a241c84e4f71537cc680b431a6b4a07f5be3a78b03635",
-  overlay: "d6284a898e4ff5e717a907d115d2dc9aa1832c6da7aa2537882f64fc684408a5",
+  raw: "12ef45c7713e205ce7eea943ed849c10219ec441467aa9569730e279631f26da",
+  overlay: "75540a27df1d4734d1f0139e5c766b3e4d522b0ce5074c41de6a348c048c9e45",
 };
 const examples: Record<string, string> = {
   "/balance": "balance-object",

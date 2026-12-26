@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { OtpApiError } from "../src/core/errors";
 import {
   createTextClient,
@@ -13,6 +13,13 @@ const issueId = `txt_${"a".repeat(32)}`;
 const number = "01012345678";
 const inFuture = (ms = 120_000): string =>
   new Date(Date.now() + ms).toISOString();
+/** Moves the clock instead of waiting, so a slow machine sees the same times. */
+const pass = (ms: number): void => {
+  setSystemTime(new Date(Date.now() + ms));
+};
+afterEach(() => {
+  setSystemTime();
+});
 const draft = (fields: Partial<TextDraft> = {}): TextDraft => ({
   issueId,
   receiveExpiresAt: inFuture(),
@@ -142,7 +149,7 @@ describe("Text flow", () => {
     const { source, issued } = scripted([
       failure("NETWORK_ERROR", 0),
       failure("CONFLICT", 409, "insufficient_balance"),
-      draft({ receiveExpiresAt: inFuture(1) }),
+      draft({ receiveExpiresAt: inFuture(60_000) }),
       draft(),
     ]);
     const flow = createTextFlow(source, {
@@ -152,7 +159,7 @@ describe("Text flow", () => {
     expect((await flow.start(input)).error?.code).toBe("NETWORK_ERROR");
     expect((await flow.start(input)).phase).toBe("idle");
     expect((await flow.start(input)).phase).toBe("waiting");
-    await Bun.sleep(5);
+    pass(60_001);
     await flow.start(input);
     expect(issued.map((i) => i.idempotencyKey)).toEqual([
       "key-1",
@@ -264,13 +271,13 @@ describe("Text flow", () => {
 
   test("the time passes without a subscriber and takes the text along", async () => {
     const { source } = scripted(
-      [draft({ receiveExpiresAt: inFuture(60) })],
+      [draft({ receiveExpiresAt: inFuture(60_000) })],
       [{ verified: true }],
     );
     const flow = createTextFlow(source);
     await flow.start({ phoneNumber: number, purpose: "signup" });
     expect(flow.getState().message?.body).toBe("ABCD-EFGH");
-    await Bun.sleep(80);
+    pass(60_001);
     const over = flow.getState();
     expect(over).toMatchObject({
       phase: "waiting",
