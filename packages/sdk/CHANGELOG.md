@@ -1,5 +1,15 @@
 # @k-otp/sdk
 
+## 2.8.0 — 2026-12-26
+
+### Minor changes
+
+- [b8fed37](https://github.com/k-otp/sdk/commit/b8fed37bba4c05b9b71816d67cf0d039c93b9649) Adds `@k-otp/sdk/text`: check a Korean mobile number by a text that the visitor sends, from a page with a `pk_` key (K-OTP API 2.7.0). `mountTextVerification()` is a finished screen for any site, with a QR code on computers, a link to the messaging app on phones, and Korean and English texts. `createTextClient()` and `createTextFlow()` are for a screen of your own, and `dist/k-otp-text.iife.min.js` (`window.KOtpText`) for static pages. With a `pk_` key only the visitor's browser learns the result, and the visitor can change it: if an account or a benefit depends on it, keep calling `text` of `@k-otp/sdk/server`, which can also drive the same screen. Text accepts the purpose `contact` next to `signup`. Once stays server only. See the [guide](https://github.com/k-otp/sdk/blob/main/docs/text.md). — Thanks @imjlk!
+
+### Patch changes
+
+- [0c130e4](https://github.com/k-otp/sdk/commit/0c130e4c186b2cfe07a1d62f2123b79dc6c1e5f5) A 413 answer (a request body over the API's limit) is now a `BAD_REQUEST` error instead of `UNKNOWN`. — Thanks @imjlk!
+
 ## 2.7.0 — 2026-12-24
 
 ### Minor changes
