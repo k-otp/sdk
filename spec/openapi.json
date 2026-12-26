@@ -1,8 +1,8 @@
 {
   "info": {
     "title": "k-otp API",
-    "version": "2.6.0",
-    "description": "OTP issue, verify, status, dashboard history, wallet balance/ledger, and template API.\n\n**Authentication.** Send `Authorization: Bearer <key>`. `pk_` public keys are for browsers and only work on\n`POST /issue` and `POST /verify` with an exact-match `Origin`; `sk_` secret keys are server-side only.\nSee the `publicKey` / `secretKey` security schemes and each operation's `x-required-scopes`.\n\n**Test mode.** `pk_test_`/`sk_test_` keys use the same security schemes; the prefix selects test mode. Test keys never send a message and never use\ncredits: they only accept test phone numbers, simulate delivery from a fixed scenario table (see `POST /issue`), and their data never mixes with live data.\nResponses of issue, verify, status, issues and balance carry `mode` (`live` or `test`).\n\n**Errors.** Non-2xx responses use the envelope `{ defined, code, status, message, data? }`.\n\n**Rate limits.** `POST /issue` and `POST /verify` enforce the API key's rate-limit policy, a platform default for `pk_` keys and a platform ceiling.\nAn exceeded limit returns 429 `TOO_MANY_REQUESTS` with a `Retry-After` header (seconds) and `data.retryAfterMs`.\n\n**Request id.** Every response carries `X-Request-Id` (also exposed to allowed browser origins via CORS).\nA request `X-Request-Id` matching `^[A-Za-z0-9._:-]{8,128}$` is echoed; otherwise the API generates one.\nQuote it when contacting support.\n\n**Text and Once.** `POST /text/issue`, `/text/verify`, `/once/issue` and `/once/confirm` check a text message that the user sends, instead of sending a code.\nThey accept only live `sk_` keys that hold their own scopes, have no test mode, and spend a prepaid balance of their own that is separate from the credit wallet."
+    "version": "2.7.0",
+    "description": "OTP issue, verify, status, dashboard history, wallet balance/ledger, and template API.\n\n**Authentication.** Send `Authorization: Bearer <key>`. `pk_` public keys are for browsers and only work on\n`POST /issue`, `POST /verify`, `POST /text/issue` and `POST /text/verify` with an exact-match `Origin`; `sk_` secret keys are server-side only.\nSee the `publicKey` / `secretKey` security schemes and each operation's `x-required-scopes`.\n\n**Test mode.** `pk_test_`/`sk_test_` keys use the same security schemes; the prefix selects test mode. Test keys never send a message and never use\ncredits: they only accept test phone numbers, simulate delivery from a fixed scenario table (see `POST /issue`), and their data never mixes with live data.\nResponses of issue, verify, status, issues and balance carry `mode` (`live` or `test`).\n\n**Errors.** Non-2xx responses use the envelope `{ defined, code, status, message, data? }`.\n\n**Rate limits.** `POST /issue` and `POST /verify` enforce the API key's rate-limit policy, a platform default for `pk_` keys and a platform ceiling.\nAn exceeded limit returns 429 `TOO_MANY_REQUESTS` with a `Retry-After` header (seconds) and `data.retryAfterMs`.\n\n**Request id.** Every response carries `X-Request-Id` (also exposed to allowed browser origins via CORS).\nA request `X-Request-Id` matching `^[A-Za-z0-9._:-]{8,128}$` is echoed; otherwise the API generates one.\nQuote it when contacting support.\n\n**Text and Once.** `POST /text/issue`, `/text/verify`, `/once/issue` and `/once/confirm` check a text message that the user sends, instead of sending a code.\nThey accept only live keys that hold their own scopes, have no test mode, and spend a prepaid balance of their own that is separate from the credit wallet. Text also accepts a browser key (`pk_`). Once needs a server key (`sk_`)."
   },
   "servers": [
     {
@@ -31,13 +31,13 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "pk_...",
-        "description": "Public key (`pk_` prefix, credential type `public_token`) for browser clients: `Authorization: Bearer pk_...`. Only `POST /issue` and `POST /verify` accept it. Every request must carry an `Origin` header that exactly matches one of the key's `allowedOrigins` (no wildcards); a missing or unlisted `Origin` is rejected with 403. A test-mode public key (`pk_test_`) also accepts `http(s)://localhost` and `http(s)://127.0.0.1` on any port. A public key may only hold `otp:issue`, `otp:verify`; keys with any other scope (including `*`) are rejected at authentication."
+        "description": "Public key (`pk_` prefix, credential type `public_token`) for browser clients: `Authorization: Bearer pk_...`. Only `POST /issue`, `POST /verify`, `POST /text/issue` and `POST /text/verify` accept it. Every request must carry an `Origin` header that exactly matches one of the key's `allowedOrigins` (no wildcards); a missing or unlisted `Origin` is rejected with 403. A test-mode public key (`pk_test_`) also accepts `http(s)://localhost` and `http(s)://127.0.0.1` on any port. A public key may only hold `otp:issue`, `otp:verify`, `otp:text:issue`, `otp:text:verify`; keys with any other scope (including `*`) are rejected at authentication."
       },
       "secretKey": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "sk_...",
-        "description": "Secret key (`sk_` prefix, credential type `secret_token`) for server-side use only: `Authorization: Bearer sk_...`. Never embed it in browser or mobile clients. A `sk_test_` key is its test-mode variant (see the test mode note in the API description). Each operation lists the scope it requires in `x-required-scopes`; `x-accepted-scopes` lists other scopes that also satisfy it (`*` grants every scope)."
+        "description": "Secret key (`sk_` prefix, credential type `secret_token`) for server-side use only: `Authorization: Bearer sk_...`. Never embed it in browser or mobile clients. A `sk_test_` key is its test-mode variant (see the test mode note in the API description). Each operation lists the scope it requires in `x-required-scopes`; `x-accepted-scopes` lists the other scopes that also satisfy it, such as `*`. Text and Once list none: they need the exact scope."
       }
     },
     "schemas": {
@@ -1295,9 +1295,10 @@
           },
           "purpose": {
             "type": "string",
-            "description": "The first release supports signup only.",
+            "description": "Why you check the number: `signup` for a new account, `contact` for an inquiry, a quote or a booking. It does not change how the check works.",
             "enum": [
-              "signup"
+              "signup",
+              "contact"
             ],
             "example": "signup"
           },
@@ -1390,14 +1391,14 @@
           "receiveExpiresAt"
         ],
         "additionalProperties": false,
-        "description": "The initial response contains an action. A replay after matching or expiry omits the action."
+        "description": "The text to send comes back as action until receiveExpiresAt, also in a replay after a text arrived. A replay never tells whether a text matched: only the operation that reads the result does. A later replay omits action."
       },
       "TextIssueOutput": {
         "type": "object",
         "properties": {
           "issueId": {
             "type": "string",
-            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority.",
+            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it, or in the page when you use a browser key. Possession of an ID grants no authority.",
             "pattern": "^txt_[a-f0-9]{32}$",
             "example": "txt_d6c15811b61d4850bfd8de749ba43022"
           },
@@ -1415,7 +1416,7 @@
           "receiveExpiresAt"
         ],
         "additionalProperties": false,
-        "description": "The initial response contains an action. A replay after matching or expiry omits the action."
+        "description": "The text to send comes back as action until receiveExpiresAt, also in a replay after a text arrived. A replay never tells whether a text matched: only the operation that reads the result does. A later replay omits action."
       },
       "OnceConfirmInput": {
         "type": "object",
@@ -1437,7 +1438,7 @@
         "properties": {
           "issueId": {
             "type": "string",
-            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority.",
+            "description": "Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it, or in the page when you use a browser key. Possession of an ID grants no authority.",
             "pattern": "^txt_[a-f0-9]{32}$",
             "example": "txt_d6c15811b61d4850bfd8de749ba43022"
           }
@@ -1983,6 +1984,71 @@
                         "message": {
                           "type": "string",
                           "default": "Conflict"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Payload Too Large"
                         },
                         "data": {}
                       },
@@ -2745,6 +2811,71 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Payload Too Large"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            }
+          },
           "429": {
             "description": "TOO_MANY_REQUESTS: the API key exceeded a rate limit. `data.limit` names the rule (`perKey`, or `perKeyDaily` for test keys) and `data.policy` whether it came from the key's own policy (`key`) or a platform limit (`platform`: the default for `pk_` keys or the platform ceiling). Wait `data.retryAfterMs` milliseconds (the `Retry-After` header carries the same wait in seconds) before retrying; rejected requests do not consume the limit or a verification attempt.",
             "content": {
@@ -3350,7 +3481,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: the credential lacks `otp:status` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to issue/verify.",
+            "description": "FORBIDDEN: the credential lacks `otp:status` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to sending or checking a verification.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4078,7 +4209,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: the credential lacks `otp:dashboard:read` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to issue/verify.",
+            "description": "FORBIDDEN: the credential lacks `otp:dashboard:read` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to sending or checking a verification.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4827,7 +4958,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: the credential lacks `otp:dashboard:read` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to issue/verify.",
+            "description": "FORBIDDEN: the credential lacks `otp:dashboard:read` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to sending or checking a verification.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5561,7 +5692,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: the credential lacks `otp:ledger:read` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to issue/verify.",
+            "description": "FORBIDDEN: the credential lacks `otp:ledger:read` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to sending or checking a verification.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6201,7 +6332,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: the credential lacks `otp:balance` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to issue/verify.",
+            "description": "FORBIDDEN: the credential lacks `otp:balance` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to sending or checking a verification.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6781,7 +6912,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: the credential lacks `otp:templates` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to issue/verify.",
+            "description": "FORBIDDEN: the credential lacks `otp:templates` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to sending or checking a verification.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7270,7 +7401,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: the credential lacks `otp:templates` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to issue/verify.",
+            "description": "FORBIDDEN: the credential lacks `otp:templates` (or an accepted alias), or a `pk_` public key was used. Public keys are limited to sending or checking a verification.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7630,8 +7761,11 @@
         ],
         "operationId": "otp.textIssue",
         "summary": "Request a text for mobile number verification",
-        "description": "Bind the request to an expected mobile number for signup. The participant sends a text to the given destination. The server does not send an outbound message.\n\nUse this for sign-up. Do not use it to sign someone in, reset a password or approve a payment: a text proves which number sent it, not that its owner understood which service asked. Show your service name and purpose next to the code, and tell people never to text a code they received anywhere else.\n\nReuse one Idempotency-Key with identical input per attempt. A conflicting payload produces 409. Only the first eligible text within 180 seconds can match. Submit text.verify within 600 seconds after the match. Matching alone never completes verification.\n\nLive only. Call it from your server with a live `sk_` key that has the `otp:text:issue` scope, for an app with an approved service name. This operation has no test mode: test keys are refused with 403.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
+        "description": "Bind the request to the mobile number that the visitor entered. The participant sends a text to the given destination. The server does not send an outbound message.\n\nUse this when someone signs up or sends an inquiry. Do not use it to sign someone in, reset a password or approve a payment: a text proves which number sent it, not that its owner understood which service asked. Show your service name and purpose next to the code, and tell people never to text a code they received anywhere else.\n\nReuse one Idempotency-Key with identical input per attempt. A conflicting payload produces 409. Only the first eligible text within 180 seconds can match. Submit text.verify within 600 seconds after the match. Matching alone never completes verification.\n\nLive only. Call it with a live key that has the `otp:text:issue` scope, for an app with an approved service name: an `sk_` key from your server, or a `pk_` key from a page whose origin the key allows. This operation has no test mode: test keys are refused with 403.\n\nWith a browser key, only the visitor's browser learns the result, and the visitor can change it. That suits a number check before an inquiry. To create an account or give a benefit on the strength of the check, call both operations from your server with an `sk_` key.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
         "security": [
+          {
+            "publicKey": []
+          },
           {
             "secretKey": []
           }
@@ -7672,7 +7806,7 @@
         },
         "responses": {
           "200": {
-            "description": "The first response includes action. A replay after a match or expiry may omit action.",
+            "description": "The response includes action until receiveExpiresAt, also in a replay after a text arrived. A later replay omits it.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -7849,7 +7983,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. The app also needs an approved service name. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
+            "description": "FORBIDDEN: Use a live key that has the scope of this operation. A browser key (`pk_`) also needs an `Origin` header that exactly matches one of its allowedOrigins. The app also needs an approved service name. Test keys are refused, with data.reason test_key_unsupported. The feature may also be stopped for this app.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -8108,8 +8242,79 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "429": {
-            "description": "TOO_MANY_REQUESTS: data.limit names the rule, such as perApp or perKey. Respect Retry-After in seconds and data.retryAfterMs in milliseconds. Never start automatic polling.",
+            "description": "TOO_MANY_REQUESTS: data.limit names the rule, such as perApp or perKey, and for a browser key also perIp or perPhone. Respect Retry-After in seconds and data.retryAfterMs in milliseconds. Never start automatic polling.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -8416,8 +8621,11 @@
         ],
         "operationId": "otp.textVerify",
         "summary": "Verify the expected mobile number",
-        "description": "Use the issueId saved by the initiating server for this signup. A valid message from the expected sender must match within 180 seconds of issuance. The first call after a match finalizes verification only before matchedAt + 600 seconds. No match yet returns verified=false and does not consume the request. Expiry before finalization returns 409.\n\nThe first success durably records verified=true. Authorize every call. Replay that result for this same request for 24 hours starting at initial finalization. Retries never refresh the window, grant a new signup, or add a second billable event. At or after the recovery deadline, return the same 404 as for an inaccessible request. A successful response is bound to the original attempt.\n\n409 insufficient_balance. If the balance runs out before completion, top up and retry the same issueId within its original deadline. Only the first successful verification or accepted entry consumes one unit.",
+        "description": "Use the issueId that this attempt received, with a key of the same app. A valid message from the expected sender must match within 180 seconds of issuance. The first call after a match finalizes verification only before matchedAt + 600 seconds. No match yet returns verified=false and does not consume the request. Expiry before finalization returns 409.\n\nThe first success durably records verified=true. Authorize every call. Replay that result for this same request for 24 hours starting at initial finalization. Retries never refresh the window or add a second billable event. At or after the recovery deadline, return the same 404 as for an inaccessible request. A successful response is bound to the original attempt.\n\nWith a browser key, only the visitor's browser learns the result, and the visitor can change it. That suits a number check before an inquiry. To create an account or give a benefit on the strength of the check, call both operations from your server with an `sk_` key.\n\n409 insufficient_balance. If the balance runs out before completion, top up and retry the same issueId within its original deadline. Only the first successful verification or accepted entry consumes one unit.",
         "security": [
+          {
+            "publicKey": []
+          },
           {
             "secretKey": []
           }
@@ -8441,7 +8649,7 @@
         },
         "responses": {
           "200": {
-            "description": "False is a temporary wait. True is a first success or recovery of that same success for up to 24 hours. Consume the signup result once per attempt.",
+            "description": "False is a temporary wait. True is a first success or recovery of that same success for up to 24 hours. Act on the result once per attempt.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -8610,7 +8818,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
+            "description": "FORBIDDEN: Use a live key that has the scope of this operation. A browser key (`pk_`) also needs an `Origin` header that exactly matches one of its allowedOrigins. Test keys are refused, with data.reason test_key_unsupported. The feature may also be stopped for this app.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -8889,6 +9097,77 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }
@@ -9258,7 +9537,7 @@
         },
         "responses": {
           "200": {
-            "description": "The first response includes action. A replay after a match or expiry may omit action.",
+            "description": "The response includes action until receiveExpiresAt, also in a replay after a text arrived. A later replay omits it.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -9714,6 +9993,77 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }
@@ -10517,6 +10867,77 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }

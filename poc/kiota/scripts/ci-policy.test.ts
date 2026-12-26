@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import path from "node:path";
 import original from "../fixtures/nine-operation-gaps.json";
 import { fixture } from "../mock/contract";
+import { describeContract } from "../overlays/describe";
 import {
   assess,
   type Baseline,
@@ -8,7 +10,18 @@ import {
   type ResultRow,
   type WireEvidence,
 } from "./ci-policy";
-import { config, stage } from "./common";
+import { config, root, sha256, stage } from "./common";
+
+test("the baseline and the pinned generator input are those of the vendored contract", async () => {
+  const spec = await Bun.file(path.join(root, config.spec)).text();
+  const described = describeContract(JSON.parse(spec));
+  expect(config.specSha256).toBe(sha256(spec));
+  expect(baseline.metadata.specSha256).toBe(sha256(spec));
+  // Written by `generate.ts` with `json()`.
+  expect(config.describedSha256).toBe(
+    sha256(`${JSON.stringify(described, null, 2)}\n`),
+  );
+});
 
 // Reviewed failures from before Text and Once. They exercise the policy for known
 // gaps, which the current baseline no longer has for any SDK.

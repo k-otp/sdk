@@ -10,6 +10,7 @@ runtimes and servers. One package, with a subpath per use:
 | `@k-otp/sdk` (= `@k-otp/sdk/core`) | Framework-agnostic `issue` / `verify` for browsers, SSR and edge | `pk_` (browser) or `sk_` | [below](#api) |
 | `@k-otp/sdk/headless` | The issue -> verify flow state machine behind the adapters | | [below](#headless-flow-k-otpsdkheadless) |
 | `@k-otp/sdk/server` | Every public `/v1` operation (status, history, ledger, balance, templates, Text and Once) from Node.js, Bun, Deno or edge runtimes; never bundled for browsers | `sk_` only | [server](../../docs/reference/server.md) |
+| `@k-otp/sdk/text` | Check a number by a text that the visitor sends: client, flow and a finished screen (also `k-otp-text.iife.min.js`, `window.KOtpText`) | `pk_` | [text](../../docs/text.md) |
 | `@k-otp/sdk/react` | `OtpProvider`, `useOtpIssue`, `useOtpVerify`, `useOtpFlow` (React 18/19, `"use client"`) | `pk_` | [react](../../docs/reference/react.md) |
 | `@k-otp/sdk/vue` | `createOtpPlugin`, `useOtp`, `useOtpFlow` (Vue >= 3.3) | `pk_` | [vue](../../docs/reference/vue.md) |
 | `@k-otp/sdk/svelte` | `createOtpStores`, flow store, `use:otpForm` (Svelte 4/5, ESM-only) | `pk_` | [svelte](../../docs/reference/svelte.md) |

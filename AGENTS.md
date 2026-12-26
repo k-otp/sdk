@@ -39,6 +39,15 @@ Public, MIT-licensed SDK for the K-OTP Korean OTP API (`https://api.k-otp.dev/v1
     `src/server/browser.ts` (same exports, functions throw when called;
     keep its names in sync, smoke-dist checks), unless `workerd`, `worker`,
     `edge-light` or `deno` matches first.
+  - `src/text` -> `@k-otp/sdk/text` (public, SemVer-covered): Text in a page with
+    a `pk_` key. `client.ts` shares its calls with the server client
+    (`src/core/text.ts`), `flow.ts` is the DOM-free state, `mount.ts` the
+    framework-free screen, `qr.ts` the QR encoder. The screen never sends,
+    checks or polls on its own, keeps the service name, the purpose and the
+    caution next to the code, and loads nothing from another host. A change to
+    `qr.ts` must be read back with an independent decoder before its digest in
+    `test/text.test.ts` changes. Also built as `dist/k-otp-text.iife(.min).js`
+    (`window.KOtpText`).
   - `src/react|vue|svelte` -> `@k-otp/sdk/react|vue|svelte`: thin adapters.
     The framework is an optional `peerDependency` (framework dev packages
     live in the root `devDependencies`); svelte is ESM-only.

@@ -326,6 +326,7 @@ const isKnownCode = (value: unknown): value is OtpApiErrorCode =>
 export const otpErrorCodeFromStatus = (status: number): OtpApiErrorCode => {
   switch (status) {
     case 400:
+    case 413: // The body is over the API's limit. The same request never works.
       return "BAD_REQUEST";
     case 401:
       return "UNAUTHORIZED";

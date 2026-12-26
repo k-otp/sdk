@@ -66,6 +66,7 @@ const EXPECTED_EXPORTS = [
   "./headless",
   "./contract",
   "./testing",
+  "./text",
   "./server",
   "./kiota",
   "./react",
@@ -78,6 +79,8 @@ const EXPECTED_EXPORTS = [
   "./ui/theme.css",
   "./k-otp.iife.js",
   "./k-otp.iife.min.js",
+  "./k-otp-text.iife.js",
+  "./k-otp-text.iife.min.js",
   "./package.json",
 ];
 

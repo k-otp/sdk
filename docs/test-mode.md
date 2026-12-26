@@ -18,7 +18,7 @@ which have no test mode: test keys get 403 there.
 Create test keys next to your live keys in the console. They have the same
 types and rules as live keys, with a `_test_` prefix:
 
-- `pk_test_...` (browser): `issue` and `verify` only, like `pk_`. Besides the
+- `pk_test_...` (browser): `issue` and `verify` only, never Text. Besides the
   key's allowed origins, `http(s)://localhost` and `http(s)://127.0.0.1` on
   any port are always accepted, so local development needs no origin setup.
 - `sk_test_...` (server): every operation except Text and Once. Keep it on servers and

@@ -373,6 +373,7 @@ describe("OtpApiError", () => {
   });
 
   test("otpErrorCodeFromStatus", () => {
+    expect(otpErrorCodeFromStatus(413)).toBe("BAD_REQUEST");
     expect(otpErrorCodeFromStatus(408)).toBe("TIMEOUT");
     expect(otpErrorCodeFromStatus(502)).toBe("SERVICE_UNAVAILABLE");
     expect(otpErrorCodeFromStatus(507)).toBe("INTERNAL_SERVER_ERROR");
