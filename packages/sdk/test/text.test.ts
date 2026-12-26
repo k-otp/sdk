@@ -223,25 +223,107 @@ describe("Text flow", () => {
     });
   });
 
-  test("works without an issue ID and tells a received text from a late one", async () => {
-    const received = scripted(
-      [{ receiveExpiresAt: inFuture() }],
+  test("still checks a request whose time to send has passed", async () => {
+    const { source, verified } = scripted(
+      [{ receiveExpiresAt: inFuture(-1000) }],
       [{ verified: true }],
     );
-    const flow = createTextFlow(received.source);
+    const flow = createTextFlow(source);
     expect(
       await flow.start({ phoneNumber: number, purpose: "signup" }),
-    ).toMatchObject({ phase: "waiting", received: true, remainingMs: 0 });
-    await flow.check();
-    expect(received.verified).toEqual([""]);
+    ).toMatchObject({ phase: "waiting", message: undefined, remainingMs: 0 });
+    // Your own server may keep the issue ID to itself.
+    expect((await flow.check()).phase).toBe("verified");
+    expect(verified).toEqual([""]);
+  });
 
-    const late = scripted([{ receiveExpiresAt: inFuture(-1000) }]);
-    expect(
-      await createTextFlow(late.source).start({
+  test("an answer that took long gets no time that has passed", async () => {
+    const realNow = Date.now;
+    try {
+      let late = 0;
+      Date.now = () => realNow() + late;
+      const flow = createTextFlow({
+        // The first try made the code; its answer came back 170 s later.
+        issue: async () => {
+          const answer = draft({ receiveExpiresAt: inFuture(169_000) });
+          late = 170_000;
+          return answer;
+        },
+        verify: async () => ({ verified: false }),
+      });
+      const state = await flow.start({
         phoneNumber: number,
         purpose: "signup",
-      }),
-    ).toMatchObject({ phase: "waiting", received: false, remainingMs: 0 });
+      });
+      expect(state.remainingMs).toBeGreaterThan(9_000);
+      expect(state.remainingMs).toBeLessThanOrEqual(10_000);
+    } finally {
+      Date.now = realNow;
+    }
+  });
+
+  test("the time passes without a subscriber and takes the text along", async () => {
+    const { source } = scripted(
+      [draft({ receiveExpiresAt: inFuture(60) })],
+      [{ verified: true }],
+    );
+    const flow = createTextFlow(source);
+    await flow.start({ phoneNumber: number, purpose: "signup" });
+    expect(flow.getState().message?.body).toBe("ABCD-EFGH");
+    await Bun.sleep(80);
+    const over = flow.getState();
+    expect(over).toMatchObject({
+      phase: "waiting",
+      message: undefined,
+      remainingMs: 0,
+    });
+    expect(flow.getState()).toBe(over);
+    expect((await flow.check()).phase).toBe("verified");
+  });
+
+  test("a request that is gone gets a new key", async () => {
+    let n = 0;
+    const { source, issued } = scripted([
+      failure("NETWORK_ERROR", 0),
+      failure("NOT_FOUND", 404),
+      draft(),
+    ]);
+    const flow = createTextFlow(source, {
+      createIdempotencyKey: () => `key-${++n}`,
+    });
+    for (let i = 0; i < 3; i++) {
+      await flow.start({ phoneNumber: number, purpose: "signup" });
+    }
+    expect(issued.map((i) => i.idempotencyKey)).toEqual([
+      "key-1",
+      "key-1",
+      "key-2",
+    ]);
+  });
+
+  test("an error in a listener does not change the result", async () => {
+    const reported: unknown[] = [];
+    const original = globalThis.reportError;
+    globalThis.reportError = (error: unknown) => void reported.push(error);
+    try {
+      const { source } = scripted([draft()], [{ verified: true }]);
+      const flow = createTextFlow(source);
+      const phases: string[] = [];
+      const bug = new TypeError("the page's own bug");
+      flow.subscribe(() => {
+        throw bug;
+      });
+      flow.subscribe(() => phases.push(flow.getState().phase));
+      await flow.start({ phoneNumber: number, purpose: "signup" });
+      expect(await flow.check()).toMatchObject({
+        phase: "verified",
+        error: undefined,
+      });
+      expect(phases).toEqual(["starting", "waiting", "checking", "verified"]);
+      expect(reported).toEqual([bug, bug, bug, bug]);
+    } finally {
+      globalThis.reportError = original;
+    }
   });
 
   test("allows for a device clock that is wrong", async () => {

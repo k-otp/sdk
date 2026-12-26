@@ -560,7 +560,7 @@ export type SimulateTextAction = {
 /** Always compose_text. Open a message draft only on a user action. The simulate action is reserved and never returned by the live API. Do not send another message when a replay omits action. */
 export type TextToVerifyAction = ComposeTextAction | SimulateTextAction;
 
-/** The initial response contains an action. A replay after matching or expiry omits the action. */
+/** The text to send comes back as action until receiveExpiresAt, also in a replay after a text arrived. A replay never tells whether a text matched: only the operation that reads the result does. A later replay omits action. */
 export type OnceIssueOutput = {
   /** Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it. Possession of an ID grants no authority. */
   issueId: string;
@@ -569,7 +569,7 @@ export type OnceIssueOutput = {
   action?: TextToVerifyAction;
 };
 
-/** The initial response contains an action. A replay after matching or expiry omits the action. */
+/** The text to send comes back as action until receiveExpiresAt, also in a replay after a text arrived. A replay never tells whether a text matched: only the operation that reads the result does. A later replay omits action. */
 export type TextIssueOutput = {
   /** Opaque ID of this attempt, usable only by the app and the operation that created it. Keep it on your server with the session that started it, or in the page when you use a browser key. Possession of an ID grants no authority. */
   issueId: string;

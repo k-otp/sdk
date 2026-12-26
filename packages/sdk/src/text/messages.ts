@@ -26,7 +26,6 @@ const en = {
   remaining: "Time left {time}",
   timeUp:
     "The time to send the text has passed. If you sent it, press check. If not, get a new code.",
-  received: "Your text has arrived. Press check to finish.",
   check: "I sent the text, check it",
   checking: "Checking...",
   pending:
@@ -72,11 +71,10 @@ const ko: TextMessageCatalog = {
   remaining: "남은 시간 {time}",
   timeUp:
     "문자를 보낼 수 있는 시간이 지났습니다. 이미 보냈다면 확인을 누르고, 아니면 새 코드를 받으세요.",
-  received: "문자를 받았습니다. 확인을 눌러 마치세요.",
   check: "문자를 보냈어요, 확인하기",
   checking: "확인하는 중...",
   pending:
-    "아직 문자를 받지 못했습니다. {phone} 번호로 보냈는지 확인하고 잠시 후 다시 누르세요.",
+    "아직 문자를 받지 못했습니다. {phone} 번호에서 보냈는지 확인하고 잠시 후 다시 누르세요.",
   verified: "번호를 확인했습니다.",
   expired: "더 이상 쓸 수 없는 코드입니다. 새 코드를 받으세요.",
   restart: "새 코드 받기",

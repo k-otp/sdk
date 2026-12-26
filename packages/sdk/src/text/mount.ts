@@ -40,7 +40,8 @@ export type TextVerificationOptions = {
   locale?: OtpLocaleOption | undefined;
   messages?: TextMessageOverrides | undefined;
   /**
-   * Called after every change. `state.phase === "verified"` belongs to
+   * Called after every change, not for the first state (`idle`): start with
+   * your submit button off. `state.phase === "verified"` belongs to
    * `state.phoneNumber`; another number in the field starts over.
    */
   onChange?: ((state: TextFlowState) => void) | undefined;
@@ -56,7 +57,8 @@ export type TextVerification = {
 
 /** Pause after a check without a result, so nobody presses in a row. */
 const PAUSE_MS = 3_000;
-const MAX_PAUSE_MS = 30_000;
+/** A longer `setTimeout` fires at once. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 /** Modules of white space a QR reader needs around the code. */
 const QUIET = 4;
 
@@ -162,6 +164,28 @@ const drawQr = (link: string): SVGSVGElement | undefined => {
   return svg;
 };
 
+/** Keeps a button off for a while, at least as long as the API asks for. */
+const createPause = (
+  onEnd: () => void,
+): { active: () => boolean; set: (ms: number) => void } => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return {
+    active: () => timer !== undefined,
+    set(ms) {
+      clearTimeout(timer);
+      timer = undefined;
+      if (ms <= 0) return;
+      timer = setTimeout(
+        () => {
+          timer = undefined;
+          onEnd();
+        },
+        Math.min(ms, MAX_TIMEOUT_MS),
+      );
+    },
+  };
+};
+
 const isPhone = (): boolean =>
   typeof matchMedia === "function" &&
   matchMedia("(hover: none) and (pointer: coarse)").matches;
@@ -221,8 +245,13 @@ export const mountTextVerification = (
   /** An answer to the visitor's last press, until something else happens. */
   let notice: { key: TextMessageKey; error: boolean } | undefined;
   let shown: { message: TextMessage; locale: OtpLocale } | undefined;
-  let phase = flow.getState().phase;
-  let paused: ReturnType<typeof setTimeout> | undefined;
+  let { phase, remainingMs } = flow.getState();
+  /** The time ran out after the last answer, which says less than that. */
+  let lapsed = false;
+  /** Goes up when everything starts over. An answer of before is dropped. */
+  let round = 0;
+  const startPause = createPause(() => render());
+  const checkPause = createPause(() => render());
 
   const readNumber = (): string | undefined => {
     const { value } = parseOtpPhoneNumber(input.value);
@@ -247,6 +276,7 @@ export const mountTextVerification = (
       copy.setAttribute("aria-label", `${t("copy")}: ${t(key)}`);
       copy.addEventListener("click", () => {
         const done = (copied: boolean) => (): void => {
+          if (flow.getState().message !== message) return;
           notice = { key: copied ? "copied" : "copyFailed", error: !copied };
           render();
         };
@@ -293,15 +323,16 @@ export const mountTextVerification = (
     if (state.phase === "expired") return [t("expired"), "error"];
     if (state.error) return [t(errorKey(state.error)), "error"];
     if (state.phase !== "waiting") return ["", "info"];
-    if (state.pending) return [t("pending", { phone: display() }), "info"];
-    if (state.received) return [t("received"), "info"];
+    if (state.pending && !lapsed)
+      return [t("pending", { phone: display() }), "info"];
     return [state.remainingMs > 0 ? "" : t("timeUp"), "info"];
   };
 
   const render = (): void => {
     const state = flow.getState();
     const waiting = state.phase === "waiting" || state.phase === "checking";
-    const sendable = waiting && state.message && state.remainingMs > 0;
+    const { message } = state;
+    const focused = root.contains(document.activeElement);
     root.setAttribute("data-state", state.phase);
     root.toggleAttribute("data-issued", waiting);
     const title = t("context", {
@@ -317,13 +348,17 @@ export const mountTextVerification = (
       countdown,
       t("remaining", { time: formatOtpCountdown(state.remainingMs) }),
     );
-    if (
-      sendable &&
-      state.message &&
-      (shown?.message !== state.message || shown.locale !== locale)
+    if (!message && shown) {
+      // Hidden is not enough: the number and the code leave the page.
+      shown = undefined;
+      slot.replaceChildren();
+      write(guide, "");
+    } else if (
+      message &&
+      (shown?.message !== message || shown.locale !== locale)
     ) {
-      shown = { message: state.message, locale };
-      drawWays(state.message);
+      shown = { message, locale };
+      drawWays(message);
     }
 
     const starting = state.phase === "starting";
@@ -331,25 +366,23 @@ export const mountTextVerification = (
       startButton,
       t(starting ? "starting" : state.phase === "idle" ? "start" : "restart"),
     );
-    startButton.setAttribute("aria-disabled", String(starting));
+    startButton.setAttribute(
+      "aria-disabled",
+      String(starting || startPause.active()),
+    );
     startButton.setAttribute("data-state", starting ? "loading" : "idle");
     const checking = state.phase === "checking";
     write(checkButton, t(checking ? "checking" : "check"));
     checkButton.setAttribute(
       "aria-disabled",
-      String(checking || paused !== undefined),
+      String(checking || checkPause.active()),
     );
     checkButton.setAttribute("data-state", checking ? "loading" : "idle");
 
     show(intro, state.phase === "idle" || starting);
-    show(draft, Boolean(sendable));
+    show(draft, Boolean(message));
     show(checkButton, waiting);
-    show(
-      startButton,
-      state.phase !== "verified" &&
-        !checking &&
-        !(waiting && (sendable || state.received)),
-    );
+    show(startButton, state.phase !== "verified" && !checking && !message);
 
     const [text, kind] = readStatus(state);
     write(status, text);
@@ -361,40 +394,40 @@ export const mountTextVerification = (
 
     // The pressed button is gone: keep the keyboard where the visitor is.
     const active = document.activeElement;
-    if (active && root.contains(active) && active.closest("[hidden]")) {
-      (sendable ? guide : status).focus();
+    if (focused && (!root.contains(active) || active?.closest("[hidden]"))) {
+      (message ? guide : status).focus();
     }
   };
 
-  const onStart = (): void => {
+  const start = async (): Promise<void> => {
     if (startButton.getAttribute("aria-disabled") === "true") return;
     const phoneNumber = readNumber();
     notice = phoneNumber ? undefined : { key: "phoneInvalid", error: true };
-    if (phoneNumber) void flow.start({ phoneNumber, purpose });
-    else {
+    if (!phoneNumber) {
       render();
       input.focus();
+      return;
     }
+    const current = round;
+    const { phase: after, error } = await flow.start({ phoneNumber, purpose });
+    if (current !== round || after !== "idle") return;
+    startPause.set(error?.retryAfterMs ?? 0);
+    render();
   };
-  const onCheck = async (): Promise<void> => {
+  const check = async (): Promise<void> => {
     if (checkButton.getAttribute("aria-disabled") === "true") return;
     notice = undefined;
+    const current = round;
     const { phase: after, error } = await flow.check();
-    if (after !== "waiting") return;
-    clearTimeout(paused);
-    paused = setTimeout(
-      () => {
-        paused = undefined;
-        render();
-      },
-      Math.min(MAX_PAUSE_MS, Math.max(PAUSE_MS, error?.retryAfterMs ?? 0)),
-    );
+    if (current !== round || after !== "waiting") return;
+    checkPause.set(Math.max(PAUSE_MS, error?.retryAfterMs ?? 0));
     render();
   };
   const reset = (): void => {
+    round++;
     notice = undefined;
-    clearTimeout(paused);
-    paused = undefined;
+    startPause.set(0);
+    checkPause.set(0);
     flow.reset();
   };
   const onInput = (): void => {
@@ -402,14 +435,23 @@ export const mountTextVerification = (
     if (ownInput) ownInput.value = formatOtpPhoneInput(ownInput.value);
     if (phoneNumber ? readNumber() !== phoneNumber : notice) reset();
   };
+  const onStart = (): void => void start();
+  const onCheck = (): void => void check();
+  // The fields change only after the event.
+  const onFormReset = (): void => {
+    setTimeout(onInput);
+  };
   startButton.addEventListener("click", onStart);
-  checkButton.addEventListener("click", () => void onCheck());
+  checkButton.addEventListener("click", onCheck);
   input.addEventListener("input", onInput);
 
   const stop = flow.subscribe(() => {
     const state = flow.getState();
-    if (state.phase !== phase) notice = undefined;
-    phase = state.phase;
+    if (state.phase !== phase) {
+      notice = undefined;
+      lapsed = false;
+    } else if (remainingMs > 0 && state.remainingMs === 0) lapsed = true;
+    ({ phase, remainingMs } = state);
     render();
     onChange?.(state);
   });
@@ -422,6 +464,8 @@ export const mountTextVerification = (
       : () => {};
   render();
   container.append(root);
+  const { form } = input;
+  form?.addEventListener("reset", onFormReset);
 
   return {
     getState: flow.getState,
@@ -429,9 +473,11 @@ export const mountTextVerification = (
     destroy() {
       stop();
       stopLocale();
-      clearTimeout(paused);
+      startButton.removeEventListener("click", onStart);
+      checkButton.removeEventListener("click", onCheck);
       input.removeEventListener("input", onInput);
-      flow.reset();
+      form?.removeEventListener("reset", onFormReset);
+      reset();
       root.remove();
     },
   };

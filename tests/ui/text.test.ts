@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, jest, test } from "bun:test";
 import {
   mountTextVerification,
   OtpApiError,
@@ -173,9 +173,14 @@ describe("mountTextVerification", () => {
   });
 
   test("offers a new code once the time is up and still checks", async () => {
-    const { issued, checked } = setup({ left: 900 });
+    const { issued, checked } = setup({
+      left: 900,
+      checks: [{ verified: false }],
+    });
     type(field(), "01012345678");
     await press("send-button");
+    await press("verify-button");
+    expect(part("message").textContent).toContain("No text yet");
     await Bun.sleep(1100);
     expect(visible("text-draft")).toBe(false);
     expect(part("message").textContent).toContain("has passed");
@@ -183,7 +188,7 @@ describe("mountTextVerification", () => {
     expect(part("send-button").textContent).toBe("Get a new code");
     await press("send-button");
     expect(issued).toHaveLength(2);
-    expect(checked()).toBe(0);
+    expect(checked()).toBe(1);
   });
 
   test("explains a failure and names its code for the developer", async () => {
@@ -255,12 +260,160 @@ describe("mountTextVerification", () => {
 
   test("removes everything it added", async () => {
     const phoneInput = document.createElement("input");
-    const { container, states } = setup({ phoneInput });
+    phoneInput.value = "01012345678";
+    const { container, states, issued } = setup({ phoneInput });
+    const start = part("send-button");
     mounted?.destroy();
     const count = states.length;
     expect(container.childElementCount).toBe(0);
-    type(phoneInput, "01012345678");
+    type(phoneInput, "01012345679");
+    // A press that was on its way when the screen went away asks for nothing.
+    start.click();
+    await settle();
+    expect(issued).toHaveLength(0);
     expect(states).toHaveLength(count);
+  });
+
+  test("starts over when the form is reset to another number", async () => {
+    const form = document.createElement("form");
+    const phoneInput = document.createElement("input");
+    phoneInput.setAttribute("value", "01011112222");
+    form.append(phoneInput);
+    document.body.append(form);
+    const { states } = setup({ phoneInput });
+    type(phoneInput, "01033334444");
+    await press("send-button");
+    await press("verify-button");
+    expect(states.at(-1)?.phase).toBe("verified");
+    form.reset();
+    await Bun.sleep(5);
+    expect(phoneInput.value).toBe("01011112222");
+    expect(states.at(-1)).toMatchObject({
+      phase: "idle",
+      phoneNumber: undefined,
+    });
+  });
+
+  test("leaves no number or code in the page once they are of no use", async () => {
+    const { container } = setup();
+    type(field(), "01011112222");
+    await press("send-button");
+    expect(container.innerHTML).toContain(body);
+    await press("verify-button");
+    expect(mounted?.getState().phase).toBe("verified");
+    expect(container.innerHTML).not.toContain(body);
+    expect(container.innerHTML).not.toContain("010-1111-2222");
+    expect(container.querySelector("svg")).toBeNull();
+    mounted?.reset();
+    await press("send-button");
+    expect(container.innerHTML).toContain(body);
+    type(field(), "01011112223");
+    expect(container.innerHTML).not.toContain(body);
+  });
+
+  test("waits as long as the API asks for", async () => {
+    jest.useFakeTimers();
+    const flush = async (): Promise<void> => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    const busy = () =>
+      new OtpApiError({
+        code: "TOO_MANY_REQUESTS",
+        status: 429,
+        message: "x",
+        retryAfterMs: 60_000,
+      });
+    try {
+      let issues = 0;
+      let checks = 0;
+      setup({
+        source: {
+          issue: async () => {
+            if (++issues === 1) throw busy();
+            return {
+              receiveExpiresAt: new Date(Date.now() + 120_000).toISOString(),
+              action: { type: "compose_text", destination, body },
+            };
+          },
+          verify: async () => {
+            checks++;
+            throw busy();
+          },
+        },
+      });
+      type(field(), "01012345678");
+      const click = async (name: string): Promise<void> => {
+        part(name).click();
+        await flush();
+      };
+      await click("send-button");
+      expect(part("send-button").getAttribute("aria-disabled")).toBe("true");
+      jest.advanceTimersByTime(59_000);
+      await click("send-button");
+      expect(issues).toBe(1);
+      jest.advanceTimersByTime(1_000);
+      await click("send-button");
+      expect(issues).toBe(2);
+      await click("verify-button");
+      jest.advanceTimersByTime(59_000);
+      await click("verify-button");
+      expect(checks).toBe(1);
+      jest.advanceTimersByTime(1_000);
+      await click("verify-button");
+      expect(checks).toBe(2);
+    } finally {
+      mounted?.destroy();
+      jest.useRealTimers();
+    }
+  });
+
+  test("an answer for the number before says nothing about the new one", async () => {
+    const answers: ((value: Check) => void)[] = [];
+    setup({
+      source: {
+        issue: async () => ({
+          receiveExpiresAt: new Date(Date.now() + 120_000).toISOString(),
+          action: { type: "compose_text", destination, body },
+        }),
+        verify: () => new Promise((resolve) => answers.push(resolve)),
+      },
+    });
+    type(field(), "01011112222");
+    await press("send-button");
+    await press("verify-button");
+    type(field(), "01033334444");
+    await press("send-button");
+    answers[0]?.({ verified: false });
+    await settle();
+    expect(part("verify-button").getAttribute("aria-disabled")).toBe("false");
+    expect(part("message").textContent).toBe("");
+  });
+
+  test("a late copy does not replace the result", async () => {
+    let copied = (): void => {};
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: () =>
+          new Promise<void>((resolve) => {
+            copied = resolve;
+          }),
+      },
+    });
+    try {
+      setup();
+      type(field(), "01012345678");
+      await press("send-button");
+      await press("text-copy");
+      await press("verify-button");
+      copied();
+      await settle();
+      expect(part("message").textContent).toBe("Your number is confirmed.");
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
   });
 
   test("needs a service name", () => {

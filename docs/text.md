@@ -17,8 +17,9 @@ Use it to check the number on an inquiry, quote or booking form.
 - You need a live `pk_` key with the `otp:text:issue` and `otp:text:verify`
   scopes, the exact origin of the page in the key's allowed origins, an app with
   an approved service name, and a prepaid Text and Once balance.
-- There is no test mode. Every check uses a real phone and one unit of the
-  balance.
+- There is no test mode: you need a real phone. The first successful check of a
+  request uses one unit of the balance. A check that finds no text, a request
+  that runs out and a repeated answer use none.
 - The visitor's carrier may charge for the text.
 
 ## A finished screen
@@ -27,11 +28,15 @@ Use it to check the number on an inquiry, quote or booking form.
 import { createTextClient, mountTextVerification } from "@k-otp/sdk/text";
 import "@k-otp/sdk/ui/theme.css"; // optional
 
+const form = document.querySelector<HTMLFormElement>("#inquiry")!;
+const submitButton = form.querySelector<HTMLButtonElement>("[type=submit]")!;
+submitButton.disabled = true; // until the number is checked
+
 const check = mountTextVerification(document.querySelector("#number-check")!, {
   source: createTextClient({ apiKey: "pk_..." }),
   serviceName: "Acme", // the name visitors know you by
   purpose: "contact", // or "signup"
-  phoneInput: form.elements.phone, // your field; leave it out to get one
+  phoneInput: form.elements.namedItem("phone") as HTMLInputElement, // your field; leave it out to get one
   onChange: (state) => {
     submitButton.disabled = state.phase !== "verified";
   },
@@ -51,12 +56,12 @@ drawn in the page, so the number and the code go to no other service.
 | `phoneInput` | a field of its own | The phone field of your form. Korean mobile numbers that start with 010. |
 | `locale` | `"ko"` | `"ko"`, `"en"`, or `"auto"` to follow `<html lang>` |
 | `messages` | | Your wording for any key of `TEXT_MESSAGES` |
-| `onChange(state)` | | After every change |
+| `onChange(state)` | | After every change, not for the first state (`idle`) |
 
 It returns `getState()`, `reset()` (start over, for example after your form was
-sent) and `destroy()`. When the number in the field changes after the check, the
-state goes back to `idle`. If your code sets the field itself, compare
-`state.phoneNumber` with the value that you send.
+sent) and `destroy()`. When the number in the field changes after the check, also
+by a reset of the form, the state goes back to `idle`. If your code sets the
+field itself, compare `state.phoneNumber` with the value that you send.
 
 The parts carry `data-k-otp` attributes and work without
 [the theme](./ui.md#theme) too.
@@ -94,15 +99,15 @@ Use `onMounted` / `onBeforeUnmount` in Vue and `onMount` in Svelte.
 ## With your own server
 
 `source` can be two functions that call your server, which holds the `sk_` key
-and keeps the `issueId`. The screen stays the same, and your server knows the
-result.
+and keeps the API's `issueId`. The screen stays the same, and your server knows
+the result.
 
 ```ts
-const post = async (path: string, body?: object) => {
+const post = async (path: string, body: object) => {
   const response = await fetch(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
   return response.json();
@@ -112,17 +117,28 @@ mountTextVerification(container, {
   serviceName: "Acme",
   purpose: "signup",
   source: {
-    // Answer with receiveExpiresAt and action, exactly as the API returned them.
+    // Answer with receiveExpiresAt and action, exactly as the API returned them,
+    // and with an issueId of your own for this attempt.
     issue: (input) => post("/api/number/start", input),
-    // Answer with { verified }, and { verified: false, expired: true } when the
-    // API says receive_expired, confirm_expired or 404.
-    verify: () => post("/api/number/check"),
+    // Gets that issueId back. Answer with { verified }, and with
+    // { verified: false, expired: true } when the API says receive_expired,
+    // confirm_expired or 404.
+    verify: ({ issueId }) => post("/api/number/check", { issueId }),
   },
 });
 ```
 
-Save the verified number in the session on your server and use that one, not the
-number in the submitted form.
+On your server:
+
+- Give every attempt a random ID and save it with the visitor's session, the
+  number, the purpose and the API's `issueId`. A session with one saved attempt is
+  not enough: with two tabs open, one tab would get the other's result.
+- In `check`, look the ID up within the visitor's session only.
+- `input.idempotencyKey` comes from the browser. Do not pass it on as it is: make
+  the API's key from it together with the session, for example with an HMAC, so
+  that nobody can repeat another visitor's request.
+- After `verified: true`, save the number of that attempt in the session. Use that
+  one, not the number in the submitted form, and use it once.
 
 ## A screen of your own
 
@@ -140,9 +156,8 @@ await flow.check(); // when the visitor says the text is sent
 | --- | --- |
 | `phase` | `idle`, `starting`, `waiting`, `checking`, `verified`, `expired` |
 | `phoneNumber` | the number being checked |
-| `message` | `destination` and `body` of the text to send |
+| `message` | `destination` and `body` of the text to send, until its time is up |
 | `remainingMs` | time left to send it, 180 seconds at most; at `0` a text that was sent in time can still be checked |
-| `received` | the text is already there and only `check()` is left |
 | `pending` | the last check found no matching text yet |
 | `error` | `OtpApiError` of the last call |
 
@@ -156,4 +171,5 @@ code they received somewhere else.
 A `pk_` key has default limits per key, per IP address and per phone number. The
 errors are the ones in the
 [server reference](./reference/server.md#retries), with `perIp` and `perPhone`
-as further reasons of a 429.
+as further reasons of a 429. The finished screen keeps its buttons off for as
+long as the API asks for. On a screen of your own, wait `error.retryAfterMs`.

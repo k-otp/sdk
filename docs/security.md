@@ -24,15 +24,18 @@ variables, Workers secrets, a secret manager).
 - Text and Once ([reference](./reference/server.md#text-and-once)) work only
   with live keys that have their scopes (`otp:text:issue`, `otp:text:verify`,
   `otp:once:issue`, `otp:once:confirm`). Give those scopes only to the key that
-  needs them. Text also accepts a [`pk_` key](./text.md), Once does not. Never log `action.destination` or `action.body`,
-  and never let a browser choose the `campaignId`.
+  needs them. Text also accepts a [`pk_` key](./text.md), Once does not. Never
+  log `action.destination` or `action.body`, and never let a browser choose the
+  `campaignId`.
 - Rotate a key immediately if it was ever exposed.
 
 ## `pk_` public keys and the Origin allowlist
 
 `pk_` keys are designed to be public, with strict limits:
 
-- They can only call `POST /v1/issue` and `POST /v1/verify`.
+- They can only call `POST /v1/issue` and `POST /v1/verify`, and a live key with
+  the scopes of [Text](./text.md) also `POST /v1/text/issue` and
+  `POST /v1/text/verify`. Test keys cannot use Text.
 - Every request must carry an `Origin` header that **exactly** matches one of
   the key's `allowedOrigins`: scheme, host and port (`https://example.com` does
   not match `https://www.example.com` or `http://example.com`). There are no

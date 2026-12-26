@@ -37,7 +37,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "sk_...",
-        "description": "Secret key (`sk_` prefix, credential type `secret_token`) for server-side use only: `Authorization: Bearer sk_...`. Never embed it in browser or mobile clients. A `sk_test_` key is its test-mode variant (see the test mode note in the API description). Each operation lists the scope it requires in `x-required-scopes`; `x-accepted-scopes` lists other scopes that also satisfy it (`*` grants every scope)."
+        "description": "Secret key (`sk_` prefix, credential type `secret_token`) for server-side use only: `Authorization: Bearer sk_...`. Never embed it in browser or mobile clients. A `sk_test_` key is its test-mode variant (see the test mode note in the API description). Each operation lists the scope it requires in `x-required-scopes`; `x-accepted-scopes` lists the other scopes that also satisfy it, such as `*`. Text and Once list none: they need the exact scope."
       }
     },
     "schemas": {
@@ -1391,7 +1391,7 @@
           "receiveExpiresAt"
         ],
         "additionalProperties": false,
-        "description": "The initial response contains an action. A replay after matching or expiry omits the action."
+        "description": "The text to send comes back as action until receiveExpiresAt, also in a replay after a text arrived. A replay never tells whether a text matched: only the operation that reads the result does. A later replay omits action."
       },
       "TextIssueOutput": {
         "type": "object",
@@ -1416,7 +1416,7 @@
           "receiveExpiresAt"
         ],
         "additionalProperties": false,
-        "description": "The initial response contains an action. A replay after matching or expiry omits the action."
+        "description": "The text to send comes back as action until receiveExpiresAt, also in a replay after a text arrived. A replay never tells whether a text matched: only the operation that reads the result does. A later replay omits action."
       },
       "OnceConfirmInput": {
         "type": "object",
@@ -1984,6 +1984,71 @@
                         "message": {
                           "type": "string",
                           "default": "Conflict"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Payload Too Large"
                         },
                         "data": {}
                       },
@@ -2702,6 +2767,71 @@
                         "message": {
                           "type": "string",
                           "default": "Conflict"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Payload Too Large"
                         },
                         "data": {}
                       },
@@ -7676,7 +7806,7 @@
         },
         "responses": {
           "200": {
-            "description": "The first response includes action. A replay after a match or expiry may omit action.",
+            "description": "The response includes action until receiveExpiresAt, also in a replay after a text arrived. A later replay omits it.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -8108,6 +8238,77 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }
@@ -8900,6 +9101,77 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "429": {
             "description": "TOO_MANY_REQUESTS: data.limit names the rule, such as perKey or perIssue. Respect Retry-After in seconds and data.retryAfterMs in milliseconds. Never start automatic polling.",
             "headers": {
@@ -9265,7 +9537,7 @@
         },
         "responses": {
           "200": {
-            "description": "The first response includes action. A replay after a match or expiry may omit action.",
+            "description": "The response includes action until receiveExpiresAt, also in a replay after a text arrived. A later replay omits it.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -9721,6 +9993,77 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }
@@ -10524,6 +10867,77 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE: The request body is larger than 64 KiB.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "code": {
+                          "type": "string",
+                          "const": "PAYLOAD_TOO_LARGE"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "type": "boolean",
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }

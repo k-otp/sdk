@@ -3,8 +3,8 @@
   "kiotaBuild": "1.39.0+ba380a30ec1388a4f48111a7dff36a05d821de5e",
   "actionCommit": "e023572cc0d02cfec035b17de6aac6f6bd5d2b9d",
   "spec": "spec/openapi.json",
-  "specSha256": "c3e238b21e25dfa53305269e8e215bba3992eab5baddc9651cd2f21a0ab5fb7c",
-  "describedSha256": "bc502143186d9733919cec89df9b86f952e63d0da8aa2700fcdfe41f1710de2e",
+  "specSha256": "1dbcbc32d869314d820f4bb7a67878a14c570cb552ebda3b9de440ac86913efe",
+  "describedSha256": "ab13ded61bb75fab2510c8eeff8f924beecaff58b722de02514b316b2eb3c25f",
   "className": "KOtpApiClient",
   "stages": [
     "generation",

@@ -22,10 +22,13 @@ export type TextMessage = {
 
 /** What the screen needs of an issued request. */
 export type TextDraft = {
-  /** Absent when your server keeps it. */
+  /**
+   * Comes back in `verify`. A server of yours answers with an ID of its own for
+   * this attempt, so that two open pages never get each other's result.
+   */
   readonly issueId?: string | undefined;
   readonly receiveExpiresAt: string;
-  /** Absent once the text has arrived or its time ran out. */
+  /** Absent once its time ran out. */
   readonly action?:
     | ({ readonly type: string } & Partial<TextMessage>)
     | undefined;
@@ -61,8 +64,6 @@ export type TextFlowState = {
   readonly phoneNumber: string | undefined;
   /** The text to send. Absent before a code and once it cannot be sent. */
   readonly message: TextMessage | undefined;
-  /** The API already has the text: only the check is left. */
-  readonly received: boolean;
   /**
    * Time left to send the text, in ms. At `0` a text that was sent in time can
    * still be checked.
@@ -102,7 +103,6 @@ const IDLE: TextFlowState = Object.freeze({
   phase: "idle",
   phoneNumber: undefined,
   message: undefined,
-  received: false,
   remainingMs: 0,
   pending: false,
   error: undefined,
@@ -130,7 +130,16 @@ const readMessage = (draft: TextDraft): TextMessage | undefined => {
   return Object.freeze({ destination, body });
 };
 
-const OVER = { message: undefined, received: false, remainingMs: 0 } as const;
+const OVER = { message: undefined, remainingMs: 0 } as const;
+
+/** An error in the page's own code never changes the result of a check. */
+const report = (error: unknown): void => {
+  if (typeof reportError === "function") reportError(error);
+  else
+    setTimeout(() => {
+      throw error;
+    });
+};
 
 /** The request itself is over; anything else can be tried again. */
 const isOver = (error: OtpApiError): boolean => {
@@ -152,12 +161,19 @@ export const createTextFlow = (
   /** Outcomes of an older epoch are dropped. */
   let epoch = 0;
   /** One key per attempt, kept until the attempt has an answer. */
-  let attempt: (TextFlowInput & { key: string }) | undefined;
+  let attempt: (TextFlowInput & { key: string; since: number }) | undefined;
   let deadline = 0;
   let issueId = "";
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const remaining = (): number => Math.max(0, deadline - Date.now());
+  /** A text that can no longer be sent is not shown any more. */
+  const left = (
+    message = state.message,
+  ): Pick<TextFlowState, "message" | "remainingMs"> => {
+    const remainingMs = message ? remaining() : 0;
+    return remainingMs > 0 ? { message, remainingMs } : OVER;
+  };
   const stop = (): void => {
     clearInterval(timer);
     timer = undefined;
@@ -169,18 +185,32 @@ export const createTextFlow = (
       state.remainingMs > 0 &&
       listeners.size > 0;
     if (!counting) stop();
-    else timer ??= setInterval(() => set({ remainingMs: remaining() }), 1000);
-    for (const listener of [...listeners]) listener();
+    else timer ??= setInterval(() => set(left()), 1000);
+    for (const listener of [...listeners]) {
+      try {
+        listener();
+      } catch (error) {
+        report(error);
+      }
+    }
     return state;
   };
 
   return {
-    getState: () => state,
+    getState() {
+      // Without a subscriber no timer runs, and the time still passes.
+      if (
+        listeners.size === 0 &&
+        state.message &&
+        remaining() !== state.remainingMs
+      ) {
+        state = Object.freeze({ ...state, ...left() });
+      }
+      return state;
+    },
     subscribe(listener) {
       listeners.add(listener);
-      if (listeners.size === 1 && state.message) {
-        set({ remainingMs: remaining() });
-      }
+      if (listeners.size === 1 && state.message) set(left());
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0) stop();
@@ -197,9 +227,9 @@ export const createTextFlow = (
         return state;
       }
       if (attempt?.phoneNumber !== phoneNumber || attempt.purpose !== purpose) {
-        attempt = { phoneNumber, purpose, key: newKey() };
+        attempt = { phoneNumber, purpose, key: newKey(), since: Date.now() };
       }
-      const { key } = attempt;
+      const { key, since } = attempt;
       const current = ++epoch;
       set({ ...IDLE, phase: "starting", phoneNumber });
       try {
@@ -212,22 +242,22 @@ export const createTextFlow = (
         const message = readMessage(draft);
         attempt = undefined;
         issueId = draft.issueId ?? "";
-        // The server's time, unless this device's clock is off: an answer with
-        // a code to send always has time left, 180 seconds at most.
-        const left = Date.parse(draft.receiveExpiresAt) - Date.now();
-        const usable = left > 0 && left <= RECEIVE_MS ? left : RECEIVE_MS;
-        deadline = Date.now() + (message ? usable : 0);
-        return set({
-          phase: "waiting",
-          message,
-          received: !message && left > 0,
-          remainingMs: remaining(),
-        });
+        // The server's time, unless this device's clock is off. Then the time
+        // counts from the first try, which may already have made the code.
+        const expires = Date.parse(draft.receiveExpiresAt);
+        const time = expires - Date.now();
+        deadline =
+          time > 0 && time <= RECEIVE_MS ? expires : since + RECEIVE_MS;
+        return set({ phase: "waiting", ...left(message) });
       } catch (cause) {
         if (current !== epoch) return state;
         const error = normalizeOtpApiError(cause);
-        // The key belongs to another request; the next try needs its own.
-        if (error.code === "CONFLICT" && !isRetryableConflict(error)) {
+        // The key belongs to another request, or to one that is gone; the next
+        // try needs its own.
+        if (
+          error.code === "NOT_FOUND" ||
+          (error.code === "CONFLICT" && !isRetryableConflict(error))
+        ) {
           attempt = undefined;
         }
         return set({ ...IDLE, phoneNumber, error });
@@ -245,17 +275,13 @@ export const createTextFlow = (
         }
         return result.expired === true
           ? set({ ...OVER, phase: "expired" })
-          : set({
-              phase: "waiting",
-              pending: true,
-              remainingMs: remaining(),
-            });
+          : set({ phase: "waiting", pending: true, ...left() });
       } catch (cause) {
         if (current !== epoch) return state;
         const error = normalizeOtpApiError(cause);
         return isOver(error)
           ? set({ ...OVER, phase: "expired", error })
-          : set({ phase: "waiting", remainingMs: remaining(), error });
+          : set({ phase: "waiting", ...left(), error });
       }
     },
     reset() {

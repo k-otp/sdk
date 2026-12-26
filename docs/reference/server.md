@@ -273,8 +273,10 @@ if (result.status === "accepted") {
 
 #### Retries
 
-- A replay with the same `idempotencyKey` returns the same `issueId`. It has no
-  `action` once the text arrived or the time is over: do not ask for another text.
+- A replay with the same `idempotencyKey` returns the same answer, with `action`
+  until `receiveExpiresAt` (API 2.7.0+; before, only until the text arrived). It
+  does not tell whether the text arrived. Without `action` nobody should send a
+  text any more, but one that was sent in time can still be checked.
 - `text.verify` and `once.confirm` return the same final result for 24 hours,
   then 404.
 - `action.type` can also be `"simulate"`, which is reserved. The live API never
