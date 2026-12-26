@@ -72,7 +72,7 @@ in result JSON and logs). The action and CLI are separate pins:
 - setup-kiota v0.6.1: `e023572cc0d02cfec035b17de6aac6f6bd5d2b9d`
 - Release `v1.39.0`, action input `version: v1.39.0`
 - Required full CLI build: `1.39.0+ba380a30ec1388a4f48111a7dff36a05d821de5e`
-- OpenAPI `3.1.1`; service contract `2.6.0`
+- OpenAPI `3.1.1`; service contract `2.7.0`
 - Vendored and described SHA-256: `specSha256` and `describedSha256` in `targets.json`
 
 | Target | Native toolchain | Main Kiota runtime pin |
