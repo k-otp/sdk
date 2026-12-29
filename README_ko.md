@@ -10,7 +10,7 @@ npm 패키지는 [`@k-otp/sdk`](./packages/sdk) 하나이며, 용도별 서브�
 | 임포트 | 용도 |
 | --- | --- |
 | [`@k-otp/sdk`](./packages/sdk/README.md) (= `@k-otp/sdk/core`) | 브라우저(`pk_` 키)·SSR·엣지에서 `issue` / `verify`. 프레임워크 무관. |
-| [`@k-otp/sdk/server`](./docs/reference/server.md) | Node.js, Bun, Deno, Workers에서 `sk_` 키로 모든 공개 `/v1` 기능(상태, 발급 이력, 원장, 잔액, 템플릿, [문자 발신 인증과 번호당 1회 참여](#문자-발신-인증text과-번호당-1회-참여once)) 호출. 크레딧은 조직 단위 지갑 하나입니다(API 1.4.0). 브라우저 번들에는 포함되지 않습니다. |
+| [`@k-otp/sdk/server`](./docs/reference/server.md) | Node.js, Bun, Deno, Workers에서 `sk_` 키로 모든 공개 `/v1` 기능(상태, 발급 이력, 원장, 잔액, 템플릿, [문자 발신 인증과 번호당 1회 참여](#문자-발신-인증text과-번호당-1회-참여once)) 호출. 알림톡 건수는 조직 단위 지갑 하나로 관리합니다(API 1.4.0). 브라우저 번들에는 포함되지 않습니다. |
 | [`@k-otp/sdk/text`](./docs/text.md) | 방문자가 보낸 문자로 휴대폰 번호 확인. `pk_` 키로 페이지에서 바로 사용합니다. 완성된 화면(QR 코드, 문자 앱 열기 버튼)과 직접 화면을 만들 때 쓰는 클라이언트·상태 관리. `<script>` 번들(`window.KOtpText`)도 있습니다. |
 | [`@k-otp/sdk/react`](./docs/reference/react.md) | React 18/19 훅: `OtpProvider`, `useOtpIssue`, `useOtpVerify`, `useOtpFlow`(재발송 쿨다운 + 멱등키 관리). |
 | [`@k-otp/sdk/vue`](./docs/reference/vue.md) | Vue 3 플러그인·컴포저블: `createOtpPlugin`, `useOtp`, `useOtpFlow`. |
@@ -80,7 +80,7 @@ const { verified } = await otp.text.verify({ issueId }); // 사용자가 보냈�
 
 서버에서 live `sk_` 키로 호출하며 전용 권한(scope)이 필요합니다. 문자 발신 인증은 `pk_` 키로 페이지에서
 바로 쓸 수도 있습니다. 이때는 방문자가 결과를 바꿀 수 있으므로, 계정이나 혜택이 걸린 확인은 서버에서
-하세요([문자로 번호 확인](./docs/text.md), 영어). 테스트 모드는 없고, 크레딧과 별도인
+하세요([문자로 번호 확인](./docs/text.md), 영어). 테스트 모드는 없고, 알림톡 건수와 별도인
 선불 건수를 사용합니다. 본인인증(실명 확인)이 아닙니다. 자세한 내용은
 [서버 레퍼런스](./docs/reference/server.md#text-and-once)(영어)를 참고하세요.
 
@@ -105,7 +105,7 @@ import "@k-otp/sdk/ui/theme.css"; // 선택: 기본 테마
 
 ## 테스트 모드
 
-`pk_test_`/`sk_test_` 테스트 키(API 1.9.0+)는 메시지를 실제로 보내지 않고 크레딧도 쓰지 않습니다.
+`pk_test_`/`sk_test_` 테스트 키(API 1.9.0+)는 메시지를 실제로 보내지 않고 건수도 쓰지 않습니다.
 문자 발신 인증과 번호당 1회 참여에는 사용할 수 없습니다.
 테스트 번호만 받으며(한국 `010-0000-00xx`, 영국 `+44 7700 9000xx`, 미국 `+1 NXX 555-01xx`), 마지막 두
 자리가 결정적인 시나리오를 고릅니다(`00` 성공, `01` 전달 실패, `04` 만료, `06` 429, `07` 402, `09` 503 등).
@@ -152,7 +152,7 @@ await otp.verify({ issueId, code: TEST_OTP_CODE }); // verified: true
   `retryable`)로 정규화됩니다. 잔액 부족은 `PAYMENT_REQUIRED`(402, `data.code`)입니다. API 가 알려 준
   구체적 사유(유선 번호 `PHONE_NUMBER_NOT_MOBILE`, 429 의 `perPhone` 등)는 `getOtpErrorReason(error)`로
   읽고, UI 컴포넌트는 이를 해당 입력란의 최종 사용자용 문구로 보여 줍니다.
-- 크레딧은 조직 단위 지갑 하나를 조직의 모든 앱이 함께 씁니다(API 1.4.0). `getBalance()`는 조직 전체 잔액을
+- 알림톡 건수는 조직 단위 지갑 하나에 있고 조직의 모든 앱이 함께 씁니다(API 1.4.0). `getBalance()`는 조직 전체 잔액을
   돌려주며 `walletId`, `walletScope`(`organization`), `organizationId`가 함께 옵니다. `appId`는 호출한 앱입니다.
   `listCreditLedger`는 지갑의 `credit`/`clawback`과 **호출한 앱의** `debit`/`refund`만 돌려주므로, 다른 앱의
   차감은 보이지 않아 `balanceAfter`(지갑 잔액) 차이가 `amountDelta`와 다를 수 있습니다. 1.4.0 이전 API는
