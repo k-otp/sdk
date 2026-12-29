@@ -57,7 +57,7 @@ number in a campaign without asking for the number.
 | `POST /v1/once/confirm` | `onceConfirm` | `OnceConfirmAsync` | `OnceConfirm` | `once_confirm` | `once.confirm` |
 
 - Use a live `sk_` key with the scopes `otp:text:issue`, `otp:text:verify`,
-  `otp:once:issue` and `otp:once:confirm` as needed, for an app with an approved
+  `otp:once:issue` and `otp:once:confirm` as needed. The app needs no approved
   service name. Test keys are refused with 403.
 - Inputs use the API's JSON names: `phoneNumber`, `purpose` (`"signup"`) and
   `idempotencyKey` for Text; optional `campaignId`, `endsAt` and `idempotencyKey`
