@@ -216,7 +216,6 @@ What you need:
   scopes by default. Never put an `sk_` key in a browser or app. A page without a
   server can check a number with a `pk_` key instead: see
   [Check a number by text](../text.md). Once is server only.
-- An app with an approved service name.
 - Prepaid Text and Once balance. It is separate from the credit wallet, so
   `getBalance()` does not show it. One unit is used by the first successful
   `text.verify` or the first `accepted` entry, and by nothing else.
@@ -284,7 +283,7 @@ if (result.status === "accepted") {
 
 | Error | `getOtpErrorReason(error)` | What to do |
 | --- | --- | --- |
-| 403 `FORBIDDEN` | `test_key_unsupported` or none | Use a live `sk_` key with the scope and an approved service name. |
+| 403 `FORBIDDEN` | `test_key_unsupported` or none | Use a live `sk_` key with the scope. |
 | 404 `NOT_FOUND` | none | The request is no longer available to this app. Start again with a new key. |
 | 409 `CONFLICT` | `insufficient_balance` | Top up, then retry with the same key or `issueId`. |
 | 409 `CONFLICT` | `receive_expired`, `confirm_expired` | The time is over. Start again with a new key. |

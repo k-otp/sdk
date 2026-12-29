@@ -15,8 +15,8 @@ Use it to check the number on an inquiry, quote or booking form.
 - Do not use it to sign someone in, reset a password or approve a payment. It
   shows which number sent the text. It is not real-name verification.
 - You need a live `pk_` key with the `otp:text:issue` and `otp:text:verify`
-  scopes, the exact origin of the page in the key's allowed origins, an app with
-  an approved service name, and a prepaid Text and Once balance.
+  scopes, the exact origin of the page in the key's allowed origins, and a prepaid
+  Text and Once balance. The app needs no approved service name.
 - There is no test mode: you need a real phone. The first successful check of a
   request uses one unit of the balance. A check that finds no text, a request
   that runs out and a repeated answer use none.
