@@ -58,6 +58,7 @@ export {
   type VerifyReasonCode,
   type VerifyResult,
 } from "../core";
+export { isTextSenderMismatch } from "../core/text";
 export {
   createOtpServerClient,
   type OtpListOptions,

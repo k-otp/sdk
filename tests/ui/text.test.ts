@@ -137,6 +137,27 @@ describe("mountTextVerification", () => {
     expect(states.at(-1)?.phase).toBe("waiting");
   });
 
+  test("asks for the right phone when the code came from another number", async () => {
+    const late = { verified: false, senderMismatch: true, expired: true };
+    setup({ checks: [{ verified: false, senderMismatch: true }] });
+    type(field(), "01012345678");
+    await press("send-button");
+    await press("verify-button");
+    expect(part("message").textContent).toBe(
+      "The text came from another number. Send it again from the phone with 010-1234-5678, then press again.",
+    );
+    expect(part("message").getAttribute("data-state")).toBe("error");
+    expect(visible("text-draft")).toBe(true);
+    mounted?.destroy();
+
+    setup({ checks: [late], locale: "ko" });
+    type(field(), "01012345678");
+    await press("send-button");
+    await press("verify-button");
+    expect(part("message").textContent).toContain("다른 번호에서 문자가 왔고");
+    expect(part("send-button").textContent).toBe("새 코드 받기");
+  });
+
   test("reports the verified number and starts over when it changes", async () => {
     const phoneInput = document.createElement("input");
     document.body.append(phoneInput);

@@ -3,7 +3,7 @@
  * server client (`src/server/inbound.ts`). Not a package export.
  */
 import type { OpenApiOperations, OtpPublicContract } from "./contract";
-import { OtpApiError } from "./errors";
+import { isOtpApiError, OtpApiError } from "./errors";
 import { normalizeIdempotencyKey } from "./idempotency";
 import type { OtpRequestOptions, OtpTransport } from "./transport";
 
@@ -76,10 +76,23 @@ export type TextOperations = {
   issue: OperationCall<TextIssueInput, TextIssueResult>;
   /**
    * `POST /v1/text/verify` (`otp:text:verify`). Call it when the person says
-   * the text was sent. `verified: false` means no matching text yet; never
-   * poll.
+   * the text was sent. `verified: false` means no matching text yet, and
+   * `senderMismatch: true` next to it that the code came from another number;
+   * never poll.
    */
   verify: OperationCall<TextVerifyInput, TextVerifyResult>;
+};
+
+/**
+ * Whether the exact text arrived in time, but from another number than the one
+ * to check. Takes what `text.verify` resolved with, or the error it rejected
+ * with (`receive_expired`). Ask the person to send the text from the phone whose
+ * number they entered. The API never tells which number it came from. Always
+ * `false` before API 2.8.0.
+ */
+export const isTextSenderMismatch = (answer: unknown): boolean => {
+  const data = isOtpApiError(answer) ? answer.data : answer;
+  return isPlainRecord(data) && data.senderMismatch === true;
 };
 
 export const createTextOperations = ({

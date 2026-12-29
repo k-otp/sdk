@@ -9,7 +9,7 @@ import {
   type OtpApiError,
 } from "../core/errors";
 import { createIdempotencyKey } from "../core/idempotency";
-import type { TextIssueInput } from "../core/text";
+import { isTextSenderMismatch, type TextIssueInput } from "../core/text";
 
 /** Why the number is checked. It does not change how the check works. */
 export type TextPurpose = TextIssueInput["purpose"];
@@ -45,6 +45,8 @@ export type TextSource = {
     verified: boolean;
     /** The request can no longer finish (the API's `receive_expired`, `confirm_expired` or 404). */
     expired?: boolean | undefined;
+    /** The code came from another number (`isTextSenderMismatch` of the API's answer). */
+    senderMismatch?: boolean | undefined;
   }>;
 };
 
@@ -71,6 +73,11 @@ export type TextFlowState = {
   readonly remainingMs: number;
   /** The last check found no matching text yet. */
   readonly pending: boolean;
+  /**
+   * The last check found that the code came from another number. While `phase`
+   * is `waiting`, the same text from the right phone still works.
+   */
+  readonly senderMismatch: boolean;
   /** Error of the last call. `starting` and `checking` clear it. */
   readonly error: OtpApiError | undefined;
 };
@@ -105,6 +112,7 @@ const IDLE: TextFlowState = Object.freeze({
   message: undefined,
   remainingMs: 0,
   pending: false,
+  senderMismatch: false,
   error: undefined,
 });
 
@@ -266,21 +274,28 @@ export const createTextFlow = (
     async check() {
       if (state.phase !== "waiting") return state;
       const current = ++epoch;
-      set({ phase: "checking", pending: false, error: undefined });
+      set({
+        phase: "checking",
+        pending: false,
+        senderMismatch: false,
+        error: undefined,
+      });
       try {
         const result = await source.verify({ issueId });
         if (current !== epoch) return state;
         if (result.verified === true) {
           return set({ ...OVER, phase: "verified" });
         }
+        const senderMismatch = isTextSenderMismatch(result);
         return result.expired === true
-          ? set({ ...OVER, phase: "expired" })
-          : set({ phase: "waiting", pending: true, ...left() });
+          ? set({ ...OVER, phase: "expired", senderMismatch })
+          : set({ phase: "waiting", pending: true, senderMismatch, ...left() });
       } catch (cause) {
         if (current !== epoch) return state;
         const error = normalizeOtpApiError(cause);
+        const senderMismatch = isTextSenderMismatch(error);
         return isOver(error)
-          ? set({ ...OVER, phase: "expired", error })
+          ? set({ ...OVER, phase: "expired", senderMismatch, error })
           : set({ phase: "waiting", ...left(), error });
       }
     },

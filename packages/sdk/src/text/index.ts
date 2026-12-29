@@ -16,6 +16,7 @@ export type {
   TextVerifyInput,
   TextVerifyResult,
 } from "../core/text";
+export { isTextSenderMismatch } from "../core/text";
 export { createTextClient, type TextClient } from "./client";
 export {
   createTextFlow,

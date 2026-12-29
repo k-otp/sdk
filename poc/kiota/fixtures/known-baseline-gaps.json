@@ -1,7 +1,7 @@
 {
   "metadata": {
     "kiotaVersion": "1.39.0+ba380a30ec1388a4f48111a7dff36a05d821de5e",
-    "specSha256": "0d348401529821ff9b5ed872a21dae839107d786849f1c60b97e0173e1d39eec",
+    "specSha256": "b5b6b5d770ba5a6a7f8cf3925177c989b12bdd638cb05cfd28842c7e6ec9a38a",
     "fixtureSha256": "dd82bda8ee48178f0ee7f752502a868967286e452f82286e4b8c268810e2222b",
     "note": "Only the HTTP writer diagnostics are known gaps. Every SDK must pass all contract cases. CI never updates this file."
   },

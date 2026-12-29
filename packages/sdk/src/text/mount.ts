@@ -320,11 +320,14 @@ export const mountTextVerification = (
   ): [text: string, kind: "error" | "success" | "info"] => {
     if (notice) return [t(notice.key), notice.error ? "error" : "info"];
     if (state.phase === "verified") return [t("verified"), "success"];
-    if (state.phase === "expired") return [t("expired"), "error"];
+    if (state.phase === "expired")
+      return [t(state.senderMismatch ? "expiredMismatch" : "expired"), "error"];
     if (state.error) return [t(errorKey(state.error)), "error"];
     if (state.phase !== "waiting") return ["", "info"];
     if (state.pending && !lapsed)
-      return [t("pending", { phone: display() }), "info"];
+      return state.senderMismatch
+        ? [t("mismatch", { phone: display() }), "error"]
+        : [t("pending", { phone: display() }), "info"];
     return [state.remainingMs > 0 ? "" : t("timeUp"), "info"];
   };
 

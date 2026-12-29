@@ -30,8 +30,12 @@ const en = {
   checking: "Checking...",
   pending:
     "No text yet. Check that you sent it from {phone}, wait a moment and press again.",
+  mismatch:
+    "The text came from another number. Send it again from the phone with {phone}, then press again.",
   verified: "Your number is confirmed.",
   expired: "This code can no longer be used. Get a new one.",
+  expiredMismatch:
+    "The text came from another number, and the time has passed. Get a new code and send it from the phone whose number you entered.",
   restart: "Get a new code",
   phone: "Mobile number",
   phoneInvalid: "Enter a mobile number that starts with 010.",
@@ -75,8 +79,12 @@ const ko: TextMessageCatalog = {
   checking: "확인하는 중...",
   pending:
     "아직 문자를 받지 못했습니다. {phone} 번호에서 보냈는지 확인하고 잠시 후 다시 누르세요.",
+  mismatch:
+    "다른 번호에서 문자가 왔습니다. {phone} 번호의 휴대폰에서 다시 보낸 뒤 누르세요.",
   verified: "번호를 확인했습니다.",
   expired: "더 이상 쓸 수 없는 코드입니다. 새 코드를 받으세요.",
+  expiredMismatch:
+    "다른 번호에서 문자가 왔고, 보낼 수 있는 시간이 지났습니다. 새 코드를 받아 입력한 번호의 휴대폰에서 보내세요.",
   restart: "새 코드 받기",
   phone: "휴대폰 번호",
   phoneInvalid: "010으로 시작하는 휴대폰 번호를 입력하세요.",

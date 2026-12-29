@@ -3,6 +3,7 @@ import { OtpApiError } from "../src/core/errors";
 import {
   createTextClient,
   createTextFlow,
+  isTextSenderMismatch,
   type TextDraft,
   type TextSource,
 } from "../src/text";
@@ -34,18 +35,19 @@ const failure = (
   code: OtpApiError["code"],
   status: number,
   reason?: string,
+  more: object = {},
 ): OtpApiError =>
   new OtpApiError({
     code,
     status,
     message: "no",
-    ...(reason ? { data: { reason } } : {}),
+    ...(reason ? { data: { reason, ...more } } : {}),
   });
 
 /** A source that answers from a list and records what it was asked. */
 const scripted = (
   issues: (TextDraft | Error)[],
-  checks: ({ verified: boolean; expired?: boolean } | Error)[] = [],
+  checks: (Awaited<ReturnType<TextSource["verify"]>> | Error)[] = [],
 ) => {
   const issued: Parameters<TextSource["issue"]>[0][] = [];
   const verified: string[] = [];
@@ -209,6 +211,58 @@ describe("Text flow", () => {
     expect(kept.phase).toBe("waiting");
     expect(kept.message?.body).toBe("ABCD-EFGH");
     expect((await flow.check()).phase).toBe("expired");
+  });
+
+  test("tells that the code came from another number until the next check", async () => {
+    const { source } = scripted(
+      [draft(), draft()],
+      [
+        { verified: false, senderMismatch: true },
+        { verified: false },
+        { verified: false, senderMismatch: true, expired: true },
+        failure("CONFLICT", 409, "receive_expired", { senderMismatch: true }),
+      ],
+    );
+    const flow = createTextFlow(source);
+    const seen: boolean[] = [];
+    flow.subscribe(() => seen.push(flow.getState().senderMismatch));
+    await flow.start({ phoneNumber: number, purpose: "signup" });
+    // The code stays: the right phone can still send it.
+    expect(await flow.check()).toMatchObject({
+      phase: "waiting",
+      pending: true,
+      senderMismatch: true,
+      message: { body: "ABCD-EFGH" },
+    });
+    expect(await flow.check()).toMatchObject({
+      phase: "waiting",
+      senderMismatch: false,
+    });
+    expect(seen).toEqual([false, false, false, true, false, false]);
+    const over = { phase: "expired", senderMismatch: true };
+    expect(await flow.check()).toMatchObject(over);
+    await flow.start({ phoneNumber: number, purpose: "signup" });
+    expect(flow.getState().senderMismatch).toBe(false);
+    expect(await flow.check()).toMatchObject(over);
+  });
+
+  test("reads the mismatch from an answer and from an error alike", () => {
+    expect(
+      isTextSenderMismatch({ verified: false, senderMismatch: true }),
+    ).toBe(true);
+    const late = { senderMismatch: true };
+    expect(
+      isTextSenderMismatch(failure("CONFLICT", 409, "receive_expired", late)),
+    ).toBe(true);
+    for (const other of [
+      { verified: true },
+      { verified: false, senderMismatch: "true" },
+      failure("CONFLICT", 409, "receive_expired"),
+      failure("NETWORK_ERROR", 0),
+      new Error("x"),
+      undefined,
+    ])
+      expect(isTextSenderMismatch(other)).toBe(false);
   });
 
   test("drops an answer that arrives after a reset", async () => {
