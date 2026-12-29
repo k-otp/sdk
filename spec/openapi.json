@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "k-otp API",
-    "version": "2.7.0",
+    "version": "2.7.1",
     "description": "OTP issue, verify, status, dashboard history, wallet balance/ledger, and template API.\n\n**Authentication.** Send `Authorization: Bearer <key>`. `pk_` public keys are for browsers and only work on\n`POST /issue`, `POST /verify`, `POST /text/issue` and `POST /text/verify` with an exact-match `Origin`; `sk_` secret keys are server-side only.\nSee the `publicKey` / `secretKey` security schemes and each operation's `x-required-scopes`.\n\n**Test mode.** `pk_test_`/`sk_test_` keys use the same security schemes; the prefix selects test mode. Test keys never send a message and never use\ncredits: they only accept test phone numbers, simulate delivery from a fixed scenario table (see `POST /issue`), and their data never mixes with live data.\nResponses of issue, verify, status, issues and balance carry `mode` (`live` or `test`).\n\n**Errors.** Non-2xx responses use the envelope `{ defined, code, status, message, data? }`.\n\n**Rate limits.** `POST /issue` and `POST /verify` enforce the API key's rate-limit policy, a platform default for `pk_` keys and a platform ceiling.\nAn exceeded limit returns 429 `TOO_MANY_REQUESTS` with a `Retry-After` header (seconds) and `data.retryAfterMs`.\n\n**Request id.** Every response carries `X-Request-Id` (also exposed to allowed browser origins via CORS).\nA request `X-Request-Id` matching `^[A-Za-z0-9._:-]{8,128}$` is echoed; otherwise the API generates one.\nQuote it when contacting support.\n\n**Text and Once.** `POST /text/issue`, `/text/verify`, `/once/issue` and `/once/confirm` check a text message that the user sends, instead of sending a code.\nThey accept only live keys that hold their own scopes, have no test mode, and spend a prepaid balance of their own that is separate from the credit wallet. Text also accepts a browser key (`pk_`). Once needs a server key (`sk_`)."
   },
   "servers": [
@@ -1332,7 +1332,7 @@
           },
           "body": {
             "type": "string",
-            "description": "Send only this exact code, including hyphens. Show the approved service name and purpose separately before opening the composer. A short-lived one-time token identifies the request. Never log this string.",
+            "description": "Send only this exact code, including hyphens. Show your service name and purpose separately before opening the composer. A short-lived one-time token identifies the request. Never log this string.",
             "minLength": 1
           }
         },
@@ -7761,7 +7761,7 @@
         ],
         "operationId": "otp.textIssue",
         "summary": "Request a text for mobile number verification",
-        "description": "Bind the request to the mobile number that the visitor entered. The participant sends a text to the given destination. The server does not send an outbound message.\n\nUse this when someone signs up or sends an inquiry. Do not use it to sign someone in, reset a password or approve a payment: a text proves which number sent it, not that its owner understood which service asked. Show your service name and purpose next to the code, and tell people never to text a code they received anywhere else.\n\nReuse one Idempotency-Key with identical input per attempt. A conflicting payload produces 409. Only the first eligible text within 180 seconds can match. Submit text.verify within 600 seconds after the match. Matching alone never completes verification.\n\nLive only. Call it with a live key that has the `otp:text:issue` scope, for an app with an approved service name: an `sk_` key from your server, or a `pk_` key from a page whose origin the key allows. This operation has no test mode: test keys are refused with 403.\n\nWith a browser key, only the visitor's browser learns the result, and the visitor can change it. That suits a number check before an inquiry. To create an account or give a benefit on the strength of the check, call both operations from your server with an `sk_` key.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
+        "description": "Bind the request to the mobile number that the visitor entered. The participant sends a text to the given destination. The server does not send an outbound message.\n\nUse this when someone signs up or sends an inquiry. Do not use it to sign someone in, reset a password or approve a payment: a text proves which number sent it, not that its owner understood which service asked. Show your service name and purpose next to the code, and tell people never to text a code they received anywhere else.\n\nReuse one Idempotency-Key with identical input per attempt. A conflicting payload produces 409. Only the first eligible text within 180 seconds can match. Submit text.verify within 600 seconds after the match. Matching alone never completes verification.\n\nLive only. Call it with a live key that has the `otp:text:issue` scope: an `sk_` key from your server, or a `pk_` key from a page whose origin the key allows. This operation has no test mode: test keys are refused with 403.\n\nWith a browser key, only the visitor's browser learns the result, and the visitor can change it. That suits a number check before an inquiry. To create an account or give a benefit on the strength of the check, call both operations from your server with an `sk_` key.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
         "security": [
           {
             "publicKey": []
@@ -7983,7 +7983,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: Use a live key that has the scope of this operation. A browser key (`pk_`) also needs an `Origin` header that exactly matches one of its allowedOrigins. The app also needs an approved service name. Test keys are refused, with data.reason test_key_unsupported. The feature may also be stopped for this app.",
+            "description": "FORBIDDEN: Use a live key that has the scope of this operation. A browser key (`pk_`) also needs an `Origin` header that exactly matches one of its allowedOrigins. Test keys are refused, with data.reason test_key_unsupported. The feature may also be stopped for this app.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
@@ -9480,7 +9480,7 @@
         ],
         "operationId": "otp.onceIssue",
         "summary": "Start a Once request",
-        "description": "Start a request without registering a campaign. Send an empty JSON object and the required Idempotency-Key header for the app’s default group. Supply campaignId to separate offers, polls or other activities. Set it on your server, keep it stable across attempts for the same activity and never derive it from a participant. If your activity has a fixed deadline, send the same UTC endsAt with a named campaign on every issue. Omitting endsAt limits a number to one entry per rolling 30 days, counted from its accepted entry. Apps and campaigns are independent of each other.\n\nThe complete issued message must match within 180 seconds. The sending number reported by the carrier identifies entries. This check does not establish who owns a phone or whether a specific device sent the message. Matching alone never grants an entry. Reuse the original key and input on retry. Changing groups under the same key returns 409.\n\nLive only. Call it from your server with a live `sk_` key that has the `otp:once:issue` scope, for an app with an approved service name. This operation has no test mode: test keys are refused with 403.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
+        "description": "Start a request without registering a campaign. Send an empty JSON object and the required Idempotency-Key header for the app’s default group. Supply campaignId to separate offers, polls or other activities. Set it on your server, keep it stable across attempts for the same activity and never derive it from a participant. If your activity has a fixed deadline, send the same UTC endsAt with a named campaign on every issue. Omitting endsAt limits a number to one entry per rolling 30 days, counted from its accepted entry. Apps and campaigns are independent of each other.\n\nThe complete issued message must match within 180 seconds. The sending number reported by the carrier identifies entries. This check does not establish who owns a phone or whether a specific device sent the message. Matching alone never grants an entry. Reuse the original key and input on retry. Changing groups under the same key returns 409.\n\nLive only. Call it from your server with a live `sk_` key that has the `otp:once:issue` scope. This operation has no test mode: test keys are refused with 403.\n\n409 insufficient_balance. A new paid request requires a positive balance. Top up and retry with the same idempotency key. Issuing does not reserve a unit.",
         "security": [
           {
             "secretKey": []
@@ -9714,7 +9714,7 @@
             }
           },
           "403": {
-            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. The app also needs an approved service name. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
+            "description": "FORBIDDEN: Use a live server key (`sk_`) that has the scope of this operation. Browser keys and test keys are refused. For a test key data.reason is test_key_unsupported. The feature may also be stopped for this app.",
             "headers": {
               "X-Request-Id": {
                 "$ref": "#/components/headers/XRequestId"
