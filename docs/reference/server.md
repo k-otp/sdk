@@ -139,7 +139,7 @@ export default {
 | `listTemplates()` | `GET /v1/templates` | Whitelisted templates + `defaultTemplateId`. `channelSupport` is `["alimtalk"]`, or `[]` while the template has no approved AlimTalk code (then `issue` rejects it with `TEMPLATE_NOT_AVAILABLE`). |
 | `getTemplate({ templateId })` | `GET /v1/templates/{templateId}` | Includes the `variables` schema for `templateVariables`. |
 | `text.issue(input)` | `POST /v1/text/issue` | Ask for a text from a mobile number. `idempotencyKey` required. See [Text and Once](#text-and-once). |
-| `text.verify({ issueId })` | `POST /v1/text/verify` | `verified: false` while no matching text has arrived. |
+| `text.verify({ issueId })` | `POST /v1/text/verify` | `verified: false` while no matching text has arrived, with `senderMismatch: true` when the code came from another number. |
 | `once.issue(input)` | `POST /v1/once/issue` | Start one campaign entry. `idempotencyKey` required. |
 | `once.confirm({ issueId })` | `POST /v1/once/confirm` | `status`: `pending`, `accepted` (with `entryId`) or `duplicate`. |
 
@@ -244,6 +244,13 @@ const { verified } = await otp.text.verify({ issueId });
   `text.verify` within 600 seconds after it arrives.
 - `verified: false` means that no matching text has arrived yet. Let the person
   check again; never poll.
+- `senderMismatch: true` next to it (API 2.8.0+) means that the exact code arrived
+  from another number than the one you asked for. Say so, for example "The text
+  came from another number. Send it from the phone whose number you entered." The
+  same `issueId` can still pass while its time lasts, and no unit is used. After that,
+  409 `receive_expired` carries the same field in `error.data`.
+  `isTextSenderMismatch(resultOrError)` reads both. The API never tells which number
+  it was.
 - Show your service name and the purpose next to the text, and tell people never
   to send a code they received somewhere else.
 - Do not use it to sign someone in, reset a password or approve a payment. It shows which number sent the text. It is not real-name verification.

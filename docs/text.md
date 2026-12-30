@@ -122,7 +122,8 @@ mountTextVerification(container, {
     issue: (input) => post("/api/number/start", input),
     // Gets that issueId back. Answer with { verified }, and with
     // { verified: false, expired: true } when the API says receive_expired,
-    // confirm_expired or 404.
+    // confirm_expired or 404. Add senderMismatch: true when
+    // isTextSenderMismatch(answer) of @k-otp/sdk/server is true.
     verify: ({ issueId }) => post("/api/number/check", { issueId }),
   },
 });
@@ -159,7 +160,15 @@ await flow.check(); // when the visitor says the text is sent
 | `message` | `destination` and `body` of the text to send, until its time is up |
 | `remainingMs` | time left to send it, 180 seconds at most; at `0` a text that was sent in time can still be checked |
 | `pending` | the last check found no matching text yet |
+| `senderMismatch` | the last check found that the code came from another number |
 | `error` | `OtpApiError` of the last call |
+
+When `senderMismatch` is `true`, say so instead of "not yet": "The text came from
+another number. Send it from the phone whose number you entered." (Korean:
+"다른 번호에서 문자가 왔어요. 입력한 번호의 휴대폰에서 보내 주세요.") While `phase` is
+`waiting` the same text can still pass. Once it is `expired`, offer a new code. The
+API never tells which number the text came from. Needs API 2.8.0; the finished
+screen does this for you.
 
 Actions resolve with the state and never reject for API errors. A `start()` after
 a failure repeats the same request, so it never opens a second one. Show your

@@ -43,6 +43,7 @@ export const paginatePages: Stub = serverOnly("paginatePages");
 export const createIdempotencyKey: Stub = serverOnly("createIdempotencyKey");
 export const isOtpApiError: Stub = serverOnly("isOtpApiError");
 export const isTestKey: Stub = serverOnly("isTestKey");
+export const isTextSenderMismatch: Stub = serverOnly("isTextSenderMismatch");
 export const getIssueRequestErrorCode: Stub = serverOnly(
   "getIssueRequestErrorCode",
 );
